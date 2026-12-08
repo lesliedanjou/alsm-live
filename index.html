@@ -312,6 +312,13 @@ body:not(.live) .card.plays .playCtl{top:calc(var(--topH,64px) + var(--boxH,0px)
 .siSeg button.on{background:var(--red);color:#fff}
 .dash{margin-bottom:18px}
 #tGoal,#tText,#invCode,#clCode,#chatIn{background:var(--panel2);color:inherit;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;min-height:42px}
+.wGame .wScore{font-size:30px;font-weight:600;white-space:nowrap}.wGame .wScore .muted{margin:0 4px}
+.wTop{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.wP{background:var(--panel2);border-radius:12px;padding:10px;min-width:0}.wP > div:not(.small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:420px){.wTop{grid-template-columns:1fr}}
+.wBars{padding:12px 14px}.wBar{display:grid;grid-template-columns:minmax(80px,32%) 1fr 44px;align-items:center;gap:10px;padding:4px 0;border-radius:6px}.wBar:hover{background:var(--panel2)}
+.wbN{font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wbT{height:14px}.wbT i{display:block;height:100%;background:var(--red);border-radius:0 4px 4px 0}.wBar:hover .wbT i{filter:brightness(1.15)}.wbV{font-family:Oswald;font-size:16px;text-align:right}
+.dcRow{gap:10px;align-items:center}.dcChk{width:28px;height:28px;border-radius:8px;border:2px solid var(--line);background:transparent;color:#fff;font-weight:800;flex:none}.dcChk.on{background:var(--red);border-color:var(--red)}
+.dW + .dW{margin-top:6px}
 .dHead{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;margin:4px 0 12px}
 .dGrid{margin-bottom:6px}
 .dPlayer .av{width:44px;height:44px;flex:none;font-weight:800}
@@ -1222,22 +1229,76 @@ function todayTasks(){
 }
 function taskRow(r){ const info = playerInfo(r.g.owner_uid, r.g.tid, r.g.pid);
   return '<div class="pTask'+(r.x.done?' done':'')+'"><button class="pChk'+(r.x.done?' on':'')+'" data-act="taskToggle" data-g="'+esc(r.g.id)+'" data-i="'+r.i+'" aria-label="Done">'+(r.x.done?'✓':'')+'</button><div class="grow"><div>'+esc(r.x.text)+'</div><div class="muted small">'+esc(info.name)+' · '+esc(r.g.title)+'</div></div></div>'; }
+/* ----- dashboard widgets: the user picks which show, and in what order ----- */
+const DASH_W = {
+  recent:["🏀 Most recent game","Score, top performers and shooting from the latest finished game"],
+  season:["📈 Current season","Record, scoring, shooting and per-game averages for this season"],
+  leaders:["📊 Team high scorers","Bar chart of each player's points this season"],
+  players:["⭐ My players & goals","The players you follow, with their goals"],
+  today:["📅 Today's plan","Practice tasks planned for today"],
+  deadlines:["⏳ Goal deadlines","Goals coming due soon"]
+};
+const DASH_ORDER = ["recent","season","leaders","players","today","deadlines"], DASH_DEF = {recent:true, season:true, leaders:false, players:true, today:true, deadlines:true};
+function dashCfg(){ const d = S.settings.dash || {}; const order = (d.order||[]).filter(k => DASH_W[k]); DASH_ORDER.forEach(k => { if (!order.includes(k)) order.push(k); });
+  return {show:{...DASH_DEF, ...(d.show||{})}, order, team:d.team||"", lm:d.lm||"avg"}; }
+function dashSaveCfg(c){ S.settings.dash = {show:c.show, order:c.order, team:c.team, lm:c.lm}; persist("settings", "dash"); }
+function finGames(tid){ return (tid ? teamGames(tid) : Object.entries(S.games).filter(([,g]) => !g.archived).map(([id,g]) => ({id,...g}))).filter(g => g.status==="final").sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))||(b.created||0)-(a.created||0)); }
+function dashTeam(){ const c = dashCfg(); if (c.team && S.teams[c.team]) return c.team; const g = finGames(null).find(g => S.teams[g.teamId]); return g ? g.teamId : (Object.keys(S.teams)[0] || null); }
+function seasonOf(tid){ const fin = finGames(tid); if (!fin.length) return {games:[], label:""}; const y = gYear(fin[0]), se = gSeason(fin[0]);
+  return {games: fin.filter(g => gYear(g)===y && gSeason(g)===se), label: [y, se].filter(Boolean).join(" · ") || "This season"}; }
+function wRecent(tid){
+  const t = S.teams[tid], g = finGames(tid)[0]; if (!t || !g) return '';
+  const {us,them} = scoreOf(g), r = result(g), L = lines(t, [g]), tot = L.tot;
+  const top = L.rows.filter(x => x.s.gp || x.s.pts).sort((a,b) => b.s.pts-a.s.pts || (b.s.or+b.s.dr)-(a.s.or+a.s.dr)).slice(0,3);
+  return '<div class="sect"><h2>Most recent game</h2><button class="btn sm ghost" data-act="openGame" data-id="'+g.id+'">Box score</button></div>'+
+    '<div class="card wGame"><div class="row" style="gap:12px;align-items:center"><span class="pill '+r.toLowerCase()+'">'+r+'</span><div class="grow"><div style="font-weight:800">'+esc(t.name)+' '+(g.ha==="away"?"@":"vs")+' '+esc(g.opp||"Opponent")+'</div><div class="muted small">'+esc(fmtDate(g.date))+(gSeason(g)?' · '+esc(gSeason(g)):'')+'</div></div><div class="disp wScore">'+us+'<span class="muted">–</span>'+them+'</div></div>'+
+    (top.length ? '<div class="wTop">'+top.map((x,i) => '<div class="wP"><div class="muted small">'+(i===0?'Top scorer':'')+(x.p.num?(i===0?' · ':'')+'#'+esc(x.p.num):'')+'</div><div style="font-weight:800">'+esc(pShort(x.p)||"Player")+'</div><div class="small"><b>'+x.s.pts+'</b> pts · '+(x.s.or+x.s.dr)+' reb · '+x.s.as+' ast</div></div>').join("")+'</div>' : '')+
+    '<div class="muted small" style="margin-top:10px">FG '+tot.fgm+'-'+tot.fga+' ('+pct(tot.fgm,tot.fga)+') · 3PT '+tot.tpm+'-'+tot.tpa+' ('+pct(tot.tpm,tot.tpa)+') · FT '+tot.ftm+'-'+tot.fta+' ('+pct(tot.ftm,tot.fta)+') · REB '+(tot.or+tot.dr)+' · AST '+tot.as+' · TO '+tot.to+'</div></div>';
+}
+function wSeason(tid){
+  const t = S.teams[tid], se = seasonOf(tid); if (!t || !se.games.length) return '';
+  const s = teamSummary(se.games), tot = lines(t, se.games).tot, n = se.games.length;
+  return '<div class="sect"><h2>Current season</h2><button class="btn sm ghost" data-act="openTeam" data-id="'+tid+'" data-tab="season">Season stats</button></div>'+
+    '<div class="muted small" style="margin:-4px 2px 8px">'+esc(t.name)+' · '+esc(se.label)+' · '+n+' game'+(n===1?'':'s')+'</div>'+
+    tiles([[s.overall,"Record"],[one(s.ppg),"Points / Game"],[one(s.papg),"Opp Points / Game"],[pct(tot.fgm,tot.fga),"FG %",tot.fgm+"-"+tot.fga],[pct(tot.tpm,tot.tpa),"3PT %",tot.tpm+"-"+tot.tpa],[pct(tot.ftm,tot.fta),"FT %",tot.ftm+"-"+tot.fta],[one((tot.or+tot.dr)/n),"Rebounds / Game"],[one(tot.as/n),"Assists / Game"]]);
+}
+function wLeaders(tid){
+  const t = S.teams[tid], se = seasonOf(tid); if (!t || !se.games.length) return '';
+  const c = dashCfg(), avg = c.lm !== "tot", val = r => avg ? r.s.pts/(r.s.gp||1) : r.s.pts;
+  const rows = lines(t, se.games).rows.filter(r => r.s.gp && r.s.pts).sort((a,b) => val(b)-val(a)).slice(0,10);
+  let h = '<div class="sect"><h2>Team high scorers</h2><div class="seg" style="padding:3px"><button class="'+(avg?"on":"")+'" data-act="dashLm" data-m="avg" style="padding:5px 10px">Per game</button><button class="'+(avg?"":"on")+'" data-act="dashLm" data-m="tot" style="padding:5px 10px">Total</button></div></div>';
+  if (!rows.length) return h + '<div class="card muted small">No points scored yet this season.</div>';
+  const mx = Math.max(...rows.map(val)) || 1;
+  h += '<div class="card wBars" role="img" aria-label="'+esc(t.name+' points '+(avg?'per game':'total')+', '+se.label)+'">'+rows.map(r => { const v = val(r), w = Math.max(2, v/mx*100);
+    return '<div class="wBar" title="'+esc((r.p.num?'#'+r.p.num+' ':'')+(pShort(r.p)||'Player')+': '+one(r.s.pts/(r.s.gp||1))+' points per game · '+r.s.pts+' points in '+r.s.gp+' game'+(r.s.gp===1?'':'s'))+'"><div class="wbN">'+(r.p.num?'<span class="muted">#'+esc(r.p.num)+'</span> ':'')+esc(pShort(r.p)||'Player')+'</div><div class="wbT"><i style="width:'+w.toFixed(1)+'%"></i></div><div class="wbV">'+(avg ? one(v) : v)+'</div></div>'; }).join("")+
+    '<div class="muted small" style="margin-top:6px">'+esc(t.name)+' · '+esc(se.label)+' · '+(avg?'points per game':'total points')+'</div></div>';
+  return h;
+}
+function dashCustModal(){ const c = DASHC; modal('<h3>Customize your dashboard</h3><p class="muted small" style="margin-top:0">Pick what shows on your home page and the order it appears in.</p>'+
+  (Object.keys(S.teams).length ? '<label class="fld"><span>Team for game and season stats</span><select id="dashTeamSel"><option value="">Team from my latest game</option>'+Object.entries(S.teams).sort((a,b)=>(a[1].name||"").localeCompare(b[1].name||"")).map(([id,t]) => '<option value="'+id+'"'+(c.team===id?' selected':'')+'>'+esc(t.name)+'</option>').join("")+'</select></label>' : '')+
+  '<div class="list">'+c.order.map((k,i) => '<div class="item dcRow"><button class="dcChk'+(c.show[k]?' on':'')+'" data-act="dashTog" data-k="'+k+'" aria-pressed="'+!!c.show[k]+'">'+(c.show[k]?'✓':'')+'</button><div class="grow"><div style="font-weight:700">'+DASH_W[k][0]+'</div><div class="muted small">'+DASH_W[k][1]+'</div></div><button class="iconbtn" data-act="dashMove" data-k="'+k+'" data-d="-1" '+(i===0?'disabled':'')+' aria-label="Move up">↑</button><button class="iconbtn" data-act="dashMove" data-k="'+k+'" data-d="1" '+(i===c.order.length-1?'disabled':'')+' aria-label="Move down">↓</button></div>').join("")+'</div>'+
+  '<div class="sheetBtns"><button class="btn" data-act="dashReset">Reset</button><button class="btn red" data-act="dashSave">Save</button></div>'); }
+let DASHC = null;
 function dashboardHtml(){
   if (NET_ON()) { connLoad(false); goalsLoad(false); }
   const ms = myPlayers(), pend = (CONN.list||[]).filter(c => c.can_approve), tt = todayTasks();
   const nm = AUTH ? acctName().split(" ")[0] : "";
   let h = '<div class="dHead"><div class="grow"><div class="muted small">'+new Date().toLocaleDateString([], {weekday:"long", month:"long", day:"numeric"})+'</div><h2 class="disp" style="font-size:24px;margin:2px 0 0">'+(nm ? 'Hi, '+esc(nm) : 'Your dashboard')+'</h2></div>'+
-    '<button class="btn sm" data-act="dashAdd">＋ Player</button>'+(ms.length ? '<button class="btn sm red" data-act="goalNew">🎯 New goal</button>' : '')+'</div>';
+    '<button class="btn sm" data-act="dashCust" aria-label="Customize dashboard">⚙︎ Customize</button><button class="btn sm" data-act="dashAdd">＋ Player</button>'+(ms.length ? '<button class="btn sm red" data-act="goalNew">🎯 New goal</button>' : '')+'</div>';
   if (pend.length) h += '<div class="card dPend"><div style="font-weight:800;margin-bottom:6px">Waiting for your approval</div>'+pend.map(c => '<div class="row" style="gap:8px;padding:6px 0;border-top:1px solid var(--line);flex-wrap:wrap"><div class="grow small"><b>'+esc(personName(c))+'</b>'+(c.name ? ' <span class="muted">('+esc(c.email)+')</span>' : '')+' wants to connect as <b>'+esc(ROLE_NAME[c.role])+'</b>'+(c.label?' ('+esc(c.label)+')':'')+' with '+esc(c.player_name||"a player")+'</div><button class="btn sm red" data-act="linkOk" data-id="'+c.id+'">Approve</button><button class="btn sm" data-act="linkNo" data-id="'+c.id+'">Decline</button></div>').join("")+'</div>';
-  if (!ms.length) {
-    h += '<div class="card dEmpty"><div class="disp" style="font-size:18px">Make this your dashboard</div><p class="muted small">Add yourself, your child or the players you coach to see their stats, set short and long term goals, and plan every day toward them.</p><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn red sm" data-act="dashAdd">＋ Add a player</button>'+(!AUTH && LIVE_NET ? '<button class="btn sm" data-act="signIn">Sign in to connect with your coach</button>' : '')+'</div></div>';
-  } else {
-    h += '<div class="grid g2 dGrid">'+ms.map(dashPlayerCard).join("")+'</div>';
-    h += '<div class="sect"><h2>Today</h2><button class="btn sm ghost" data-act="goPlan">Calendar</button></div>'+(tt.length ? '<div class="card" style="padding:6px 12px">'+tt.map(taskRow).join("")+'</div>' : '<div class="card muted small">Nothing planned for today. Set a goal and build a plan to fill your calendar.</div>');
+  const cfg = dashCfg(), tid = dashTeam(), W = {};
+  W.recent = () => tid ? wRecent(tid) : '';
+  W.season = () => tid ? wSeason(tid) : '';
+  W.leaders = () => tid ? wLeaders(tid) : '';
+  W.players = () => ms.length ? '<div class="grid g2 dGrid">'+ms.map(dashPlayerCard).join("")+'</div>' : '<div class="card dEmpty"><div class="disp" style="font-size:18px">Follow your players</div><p class="muted small">Add yourself, your child or the players you coach to see their stats, set short and long term goals, and plan every day toward them.</p><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn red sm" data-act="dashAdd">＋ Add a player</button>'+(!AUTH && LIVE_NET ? '<button class="btn sm" data-act="signIn">Sign in to connect with your coach</button>' : '')+'</div></div>';
+  W.today = () => !ms.length ? '' : '<div class="sect"><h2>Today</h2><button class="btn sm ghost" data-act="goPlan">Calendar</button></div>'+(tt.length ? '<div class="card" style="padding:6px 12px">'+tt.map(taskRow).join("")+'</div>' : '<div class="card muted small">Nothing planned for today. Set a goal and build a plan to fill your calendar.</div>');
+  W.deadlines = () => { if (!ms.length) return '';
     const up = goalsAll().filter(g => g.status === "active" && g.due_date && ms.some(m => pkey(m.o,m.t,m.p) === pkey(g.owner_uid,g.tid,g.pid))).sort((a,b) => a.due_date.localeCompare(b.due_date)).slice(0,4);
-    if (up.length) h += '<div class="sect"><h2>Goal deadlines</h2></div><div class="card" style="padding:4px 12px">'+up.map(g => { const pr = goalProgress(g), info = playerInfo(g.owner_uid,g.tid,g.pid), dl = Math.ceil((dParse(g.due_date) - dParse(today()))/864e5);
-      return '<button class="item" data-act="goalEdit" data-id="'+esc(g.id)+'" style="width:100%"><div class="grow"><div style="font-weight:700">'+esc(g.title)+'</div><div class="muted small">'+esc(info.name)+' · '+(g.term==="long"?"Long term":"Short term")+' · '+pr.label+'</div></div><span class="pill'+(dl<=7?' live':'')+'">'+(dl<0 ? 'Past due' : dl===0 ? 'Today' : dl+' days')+'</span></button>'; }).join("")+'</div>';
-  }
+    return !up.length ? '' : '<div class="sect"><h2>Goal deadlines</h2></div><div class="card" style="padding:4px 12px">'+up.map(g => { const pr = goalProgress(g), info = playerInfo(g.owner_uid,g.tid,g.pid), dl = Math.ceil((dParse(g.due_date) - dParse(today()))/864e5);
+      return '<button class="item" data-act="goalEdit" data-id="'+esc(g.id)+'" style="width:100%"><div class="grow"><div style="font-weight:700">'+esc(g.title)+'</div><div class="muted small">'+esc(info.name)+' · '+(g.term==="long"?"Long term":"Short term")+' · '+pr.label+'</div></div><span class="pill'+(dl<=7?' live':'')+'">'+(dl<0 ? 'Past due' : dl===0 ? 'Today' : dl+' days')+'</span></button>'; }).join("")+'</div>'; };
+  let any = false;
+  cfg.order.forEach(k => { if (!cfg.show[k]) return; const part = W[k](); if (part) { h += '<div class="dW dW-'+k+'">'+part+'</div>'; any = true; } });
+  if (!any) h += '<div class="card muted small">'+((cfg.show.recent||cfg.show.season||cfg.show.leaders) && !finGames(null).length ? 'Game and season stats show up here after your first finished game. ' : '')+'Use ⚙︎ Customize to choose what your dashboard shows.</div>';
   if (GOALS.err) h += '<div class="banner warn">'+esc(GOALS.err)+'</div>';
   return '<section class="dash">'+h+'</section>';
 }
@@ -1558,10 +1619,11 @@ function vHome(){
   const live = liveGames();
   const recent = Object.entries(S.games).filter(([,g])=>g.status==="final" && !g.archived).map(([id,g])=>({id,...g})).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.created||0)-(a.created||0)).slice(0,6);
   const teams = Object.entries(S.teams);
-  let h = statusBanner() + dashboardHtml() +
+  let h = statusBanner() +
   '<section class="hero"><div class="logo"><img src="'+esc(brand().logo)+'" alt="'+esc(brand().title)+' logo"></div><div>'+
   '<h1>'+esc(brand().title)+' <span>'+esc(brand().sub)+'</span></h1><p class="heroTag" style="margin:8px 0 16px">'+esc(brand().text)+'</p>'+
   '<div class="row" style="flex-wrap:wrap">'+(canEdit()?'<button class="btn red" data-act="newGame">'+I.plus+' New Game</button>':'')+'<button class="btn" data-act="root" data-v="teams">'+I.team+' Teams</button></div></div></section>'+(canManage()?'<div class="heroEdit"><button class="link" data-act="brandForm">✎ Change logo and text</button></div>':'');
+  h += dashboardHtml();
   h += '<div class="followBar"><button class="btn sm" data-act="followOpen">📡 Follow a team</button>'+(P.follows||[]).slice(0,4).map(f => '<button class="chk sm" data-act="followGo" data-v="'+esc(f.code)+'">'+esc(f.name||f.code)+'</button>').join("")+'</div>';
   live.forEach(g => { const s=scoreOf(g); h += '<button class="resume" data-act="openGame" data-id="'+g.id+'"><span class="dot"></span><div class="grow"><div style="font-weight:700">Resume: '+esc(S.teams[g.teamId]?.name||"Team")+' vs '+esc(g.opp)+'</div><div class="muted small">Q'+(g.period||1)+' · '+s.us+'-'+s.them+'</div></div>'+I.chev+'</button>'; });
   if (!teams.length){
@@ -3993,6 +4055,12 @@ document.addEventListener("click", async ev => {
     case "siVerify": { const em = ($("#siEmail")||{}).value, code = (($("#siCode")||{}).value||"").replace(/\D/g,""); if (code.length < 6) { toast("Enter the 6-digit code"); break; } el.disabled = true;
       try { authSet(await authApi("verify", {type:"email", email:em, token:code})); P.syncSince = ""; savePrefs(); closeModal(); toast(SI_CREATE ? "Account ready — your stats are now saved to the cloud" : "Signed in — syncing your stats"); if (SI_NAME && SI_NAME !== AUTH.name) { try { await nameSave(SI_NAME); } catch(e) {} } SI_NAME = ""; await syncPull(true); await acctRefresh(); storeSetActive(STORE.active); render(); if (!AUTH.name) nameModal(true); }
       catch(e) { el.disabled = false; toast(/expired|invalid/i.test(e.message) ? "That code didn't work or expired. Check it, or ask for a new one." : "Couldn't sign in: "+e.message); } break; }
+    case "dashCust": DASHC = clone(dashCfg()); closeModal(); dashCustModal(); break;
+    case "dashTog": if (DASHC) { const k = d.k; DASHC.team = ($("#dashTeamSel")||{}).value ?? DASHC.team; DASHC.show[k] = !DASHC.show[k]; dashCustModal(); } break;
+    case "dashMove": if (DASHC) { DASHC.team = ($("#dashTeamSel")||{}).value ?? DASHC.team; const o = DASHC.order, i = o.indexOf(d.k), j = i + (+d.d); if (i >= 0 && j >= 0 && j < o.length) { [o[i], o[j]] = [o[j], o[i]]; } dashCustModal(); } break;
+    case "dashReset": DASHC = {show:{...DASH_DEF}, order:[...DASH_ORDER], team:"", lm:(DASHC||{}).lm||"avg"}; dashCustModal(); break;
+    case "dashSave": if (DASHC) { DASHC.team = ($("#dashTeamSel")||{}).value ?? DASHC.team; dashSaveCfg(DASHC); DASHC = null; closeModal(); render(); toast("Dashboard saved"); } break;
+    case "dashLm": { const c = dashCfg(); c.lm = d.m === "tot" ? "tot" : "avg"; dashSaveCfg(c); render(); break; }
     case "nameEdit": closeModal(); nameModal(false); break;
     case "nameSave": { const v = (($("#nmIn")||{}).value||"").trim(); if (!v) { toast("Enter your name"); break; } el.disabled = true;
       try { const n = await nameSave(v); closeModal(); toast("Saved — you'll show as "+n); if (typeof connLoad === "function") connLoad(); render(); } catch(e) { el.disabled = false; toast("Couldn't save: "+e.message); } break; }
