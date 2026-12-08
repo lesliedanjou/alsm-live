@@ -319,6 +319,13 @@ body:not(.live) .card.plays .playCtl{top:calc(var(--topH,64px) + var(--boxH,0px)
 .wbN{font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wbT{height:14px}.wbT i{display:block;height:100%;background:var(--red);border-radius:0 4px 4px 0}.wBar:hover .wbT i{filter:brightness(1.15)}.wbV{font-family:Oswald;font-size:16px;text-align:right}
 .dcRow{gap:10px;align-items:center}.dcChk{width:28px;height:28px;border-radius:8px;border:2px solid var(--line);background:transparent;color:#fff;font-weight:800;flex:none}.dcChk.on{background:var(--red);border-color:var(--red)}
 .dW + .dW{margin-top:6px}
+.oTiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.oTile{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 10px;text-align:center;color:inherit;font:inherit;width:100%}
+button.oTile{cursor:pointer}button.oTile:hover{border-color:var(--red)}
+.oTile .v{font-family:Oswald;font-size:28px;font-weight:600;line-height:1}.oTile .k{font-size:12px;color:var(--muted);margin-top:6px;text-transform:uppercase;letter-spacing:.04em}.oTile .s{font-size:12px;color:var(--muted);margin-top:2px}
+.oCu{font-size:9px;background:var(--panel2);border-radius:6px;padding:1px 5px;letter-spacing:.03em}
+.dGoal{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit;padding:4px 0;cursor:pointer;border-radius:8px}.dGoal:hover{background:var(--panel2)}
+.gTitle{background:none;border:0;padding:0;color:inherit;font:inherit;font-weight:800;text-align:left;cursor:pointer}.gTitle:hover{text-decoration:underline}
 .dHead{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;margin:4px 0 12px}
 .dGrid{margin-bottom:6px}
 .dPlayer .av{width:44px;height:44px;flex:none;font-weight:800}
@@ -1218,7 +1225,7 @@ function dashPlayerCard(m){
     (isOwn(m.o) ? '<button class="btn sm ghost" data-act="dashOpenPlayer" '+a+'>Stats</button>' : '')+'</div>'+
     '<div class="dTiles">'+dashTile(tot.gp ? statVal(tot,"pts") : null,"PTS")+dashTile(tot.gp ? statVal(tot,"reb") : null,"REB")+dashTile(tot.gp ? statVal(tot,"ast") : null,"AST")+dashTile(tot.gp ? statVal(tot,"fgp")+"%" : null,"FG")+dashTile(tot.gp||0,"GP")+'</div>'+
     (last ? '<div class="muted small" style="margin-top:6px">Last game: vs '+esc(last.g.opp||"")+' · '+(last.l.pts||0)+' pts, '+((last.l.or||0)+(last.l.dr||0))+' reb, '+(last.l.as||0)+' ast'+(last.g.date ? ' · '+dNice(last.g.date) : '')+'</div>' : '<div class="muted small" style="margin-top:6px">No games tracked yet.</div>')+
-    (gs.length ? '<div class="dGoals">'+gs.slice(0,3).map(g => { const pr = goalProgress(g); return '<div class="dGoal"><div class="row small"><span class="grow">'+(g.term==="long"?"🏔 ":"⚡ ")+esc(g.title)+'</span><b>'+pr.pct+'%</b></div><div class="bar"><i style="width:'+pr.pct+'%"></i></div></div>'; }).join("")+'</div>' : '')+
+    (gs.length ? '<div class="dGoals">'+gs.slice(0,3).map(g => { const pr = goalProgress(g); return '<button class="dGoal" data-act="goalEdit" data-id="'+esc(g.id)+'" title="Edit this goal"><div class="row small"><span class="grow">'+(g.term==="long"?"🏔 ":"⚡ ")+esc(g.title)+'</span><b>'+pr.pct+'%</b><span class="muted" style="margin-left:6px">✏️</span></div><div class="bar"><i style="width:'+pr.pct+'%"></i></div></button>'; }).join("")+'</div>' : '')+
     '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px"><button class="btn sm red" data-act="goGoals" '+a+'>🎯 Goals'+(gs.length ? ' ('+gs.length+')' : '')+'</button><button class="btn sm" data-act="goPlan" '+a+'>📅 Plan</button>'+
     (NET_ON() ? '<button class="btn sm" data-act="goConnect" '+a+'>👥 People</button>' : '')+ext.map(c => '<button class="btn sm" data-act="goChat" data-id="'+c.id+'">💬 '+esc(c.label || (c.mine ? info.name : personName(c)))+'</button>').join("")+'</div></div>';
 }
@@ -1306,17 +1313,70 @@ function dashboardHtml(){
 /* ----- goals page for one player ----- */
 function goalCard(g){
   const pr = goalProgress(g), nx = (g.plan||[]).find(x => !x.done && x.d >= today());
-  return '<div class="card gCard'+(g.status==="done"?' done':'')+'"><div class="row" style="gap:8px"><div class="grow"><div style="font-weight:800">'+esc(g.title)+'</div><div class="muted small">'+(g.kind==="stat" ? '📊 Stat goal' : '🏀 Practice goal')+(g.due_date ? ' · by '+dNice(g.due_date) : '')+(g.creator_role ? ' · set by '+esc(ROLE_NAME[g.creator_role]||g.creator_role)+(g.creator_name ? ' ('+esc(g.creator_name)+')' : '') : '')+'</div></div><b style="font-size:20px">'+pr.pct+'%</b></div>'+
+  return '<div class="card gCard'+(g.status==="done"?' done':'')+'"><div class="row" style="gap:8px"><div class="grow"><button class="gTitle" data-act="goalEdit" data-id="'+esc(g.id)+'" title="Edit this goal">'+esc(g.title)+' <span class="muted small">✏️</span></button><div class="muted small">'+(g.kind==="stat" ? '📊 Stat goal' : '🏀 Practice goal')+(g.due_date ? ' · by '+dNice(g.due_date) : '')+(g.creator_role ? ' · set by '+esc(ROLE_NAME[g.creator_role]||g.creator_role)+(g.creator_name ? ' ('+esc(g.creator_name)+')' : '') : '')+(g.edited_at ? ' · edited '+dNice(String(g.edited_at).slice(0,10))+(g.edited_by ? ' by '+esc(g.edited_by) : '') : '')+'</div></div><b style="font-size:20px">'+pr.pct+'%</b></div>'+
     '<div class="bar" style="margin:8px 0 4px"><i style="width:'+pr.pct+'%"></i></div><div class="muted small">'+esc(pr.label)+'</div>'+
     (nx ? '<div class="small" style="margin-top:6px">Next: <b>'+dNice(nx.d)+'</b> · '+esc(nx.text)+'</div>' : '')+
-    '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px"><button class="btn sm" data-act="goPlan" data-o="'+esc(g.owner_uid)+'" data-t="'+esc(g.tid)+'" data-p="'+esc(g.pid)+'" data-g="'+esc(g.id)+'">📅 Plan</button><button class="btn sm" data-act="goalEdit" data-id="'+esc(g.id)+'">Edit</button><button class="btn sm" data-act="goalDone" data-id="'+esc(g.id)+'">'+(g.status==="done" ? "Reopen" : "✓ Mark done")+'</button><button class="btn sm ghost" data-act="goalDel" data-id="'+esc(g.id)+'" style="color:var(--red2)">Delete</button></div></div>';
+    '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px"><button class="btn sm" data-act="goPlan" data-o="'+esc(g.owner_uid)+'" data-t="'+esc(g.tid)+'" data-p="'+esc(g.pid)+'" data-g="'+esc(g.id)+'">📅 Plan</button><button class="btn sm" data-act="goalEdit" data-id="'+esc(g.id)+'">✏️ Edit goal</button><button class="btn sm" data-act="goalDone" data-id="'+esc(g.id)+'">'+(g.status==="done" ? "Reopen" : "✓ Mark done")+'</button><button class="btn sm ghost" data-act="goalDel" data-id="'+esc(g.id)+'" style="color:var(--red2)">Delete</button></div></div>';
 }
+/* ----- overall stats on the Goals page: pick any stats, or make your own ----- */
+const OST_BASE = [["pts","Points","PTS",t=>t.pts],["reb","Rebounds","REB",t=>t.or+t.dr],["or","Offensive rebounds","OREB",t=>t.or],["dr","Defensive rebounds","DREB",t=>t.dr],["ast","Assists","AST",t=>t.as],["st","Steals","STL",t=>t.st],["bk","Blocks","BLK",t=>t.bk],["to","Turnovers","TO",t=>t.to],["pf","Fouls","PF",t=>t.pf],
+  ["fgm","Field goals made","FGM",t=>t.fgm],["fga","Field goals attempted","FGA",t=>t.fga],["tpm","3-pointers made","3PM",t=>t.tpm],["tpa","3-pointers attempted","3PA",t=>t.tpa],["ftm","Free throws made","FTM",t=>t.ftm],["fta","Free throws attempted","FTA",t=>t.fta],["hu","Hustle plays","HUSTLE",t=>t.hu||0]];
+const OST_PCT = [["fgp","Field goal %","FG%","fgm","fga"],["tpp","3-point %","3P%","tpm","tpa"],["ftp","Free throw %","FT%","ftm","fta"]];
+const OST_DEF = ["pts","st","reb","ast"];
+function ostCfg(){ const o = S.settings.ostats || {}; return {show:o.show||{}, mode:o.mode==="tot"?"tot":"avg", custom:Array.isArray(o.custom)?o.custom:[], logs:o.logs||{}}; }
+function ostSave(c){ S.settings.ostats = {show:c.show, mode:c.mode, custom:c.custom, logs:c.logs}; persist("settings", "ostats"); }
+function ostAll(c){ c = c || ostCfg(); return OST_BASE.map(([k,l,a]) => ({k,l,a})).concat(OST_PCT.map(([k,l,a]) => ({k,l,a}))).concat(c.custom.map(x => ({k:"c:"+x.id, l:x.name, a:x.abbr||x.name, custom:x}))); }
+function ostShown(c, key){ const L = c.show[key] || OST_DEF, ok = new Set(ostAll(c).map(x => x.k)); return L.filter(k => ok.has(k)); }
+function ostValue(c, key, k, tot){ // -> {v, sub}
+  const gp = tot.gp||0, avg = c.mode === "avg", r1 = v => (Math.round(v*10)/10).toFixed(1);
+  const b = OST_BASE.find(x => x[0]===k); if (b) { const v = b[3](tot); return !gp ? {v:null} : {v: avg ? r1(v/gp) : v, sub: avg ? v+' total' : r1(v/gp)+' / game'}; }
+  const pc = OST_PCT.find(x => x[0]===k); if (pc) { const m = tot[pc[3]]||0, a = tot[pc[4]]||0; return !a ? {v:null, sub: gp ? '0-0' : ''} : {v: Math.round(m/a*1000)/10+'%', sub: m+'-'+a}; }
+  const cu = c.custom.find(x => "c:"+x.id === k); if (!cu) return {v:null};
+  if (cu.type === "log") { const E = ((c.logs[key]||{})[cu.id]||[]).slice().sort((x,y) => x.d.localeCompare(y.d)); if (!E.length) return {v:null, sub:'Tap to log'};
+    const last = E[E.length-1], best = Math.max(...E.map(e => +e.v)); return {v: last.v+(cu.unit?' '+cu.unit:''), sub: dNice(last.d)+' · best '+best+' · '+E.length+' logged'}; }
+  const sum = (cu.parts||[]).reduce((s2, pk) => { const bb = OST_BASE.find(x => x[0]===pk); return s2 + (bb ? bb[3](tot) : 0); }, 0);
+  return !gp ? {v:null} : {v: avg ? r1(sum/gp) : sum, sub: (cu.parts||[]).map(pk => (OST_BASE.find(x => x[0]===pk)||[])[2]).filter(Boolean).join(' + ')};
+}
+function ostSection(c0, key, tot){
+  const c = ostCfg(), list = ostShown(c, key), all = ostAll(c), avg = c.mode === "avg", ed = canEditGoalsFor(c0);
+  let h = '<div class="sect"><h2>📊 Overall stats</h2></div><div class="row" style="gap:6px;flex-wrap:wrap;margin:-4px 0 8px"><div class="seg" style="padding:3px"><button class="'+(avg?"on":"")+'" data-act="ostMode" data-m="avg" style="padding:5px 10px">Per game</button><button class="'+(avg?"":"on")+'" data-act="ostMode" data-m="tot" style="padding:5px 10px">Total</button></div><button class="btn sm" data-act="ostPick" data-k="'+esc(key)+'">✎ Choose stats</button></div>';
+  h += '<div class="muted small" style="margin:-4px 2px 8px">'+(tot.gp ? 'All games · '+tot.gp+' game'+(tot.gp===1?'':'s')+' played' : 'No games played yet. Stats fill in after the first game.')+'</div>';
+  if (!list.length) return h + '<div class="card muted small">No stats picked. Tap ✎ Choose stats.</div>';
+  h += '<div class="oTiles">'+list.map(k => { const d = all.find(x => x.k===k), v = ostValue(c, key, k, tot), isLog = d.custom && d.custom.type === "log";
+    const inner = '<div class="v">'+(v.v==null?'–':esc(String(v.v)))+'</div><div class="k">'+esc(d.a)+(d.custom?' <span class="oCu">custom</span>':'')+'</div>'+(v.sub?'<div class="s">'+esc(v.sub)+'</div>':'');
+    return isLog ? '<button class="oTile" data-act="ostLog" data-k="'+esc(key)+'" data-id="'+esc(d.custom.id)+'" title="'+esc(d.l)+'">'+inner+'</button>' : '<div class="oTile" title="'+esc(d.l)+'">'+inner+'</div>'; }).join("")+'</div>';
+  return h;
+}
+function canEditGoalsFor(){ return true; }
+let OSTC = null;
+function ostPickModal(){ const c = OSTC, sel = new Set(c.sel), chip = x => '<button class="chk sm'+(sel.has(x.k)?' on':'')+'" data-act="ostTog" data-v="'+esc(x.k)+'" title="'+esc(x.l)+'">'+esc(x.a)+'</button>';
+  modal('<h3>Choose stats</h3><p class="muted small" style="margin-top:0">Pick the stats to show for this player. The first four are the usual ones; tap any others to add them.</p>'+
+    '<div class="muted small" style="font-weight:700;text-transform:uppercase;margin:6px 0">Game stats</div><div class="chks">'+OST_BASE.filter(x => x[0]!=="hu" || hustleOn() || sel.has("hu")).map(([k,l,a]) => chip({k,l,a})).join("")+'</div>'+
+    '<div class="muted small" style="font-weight:700;text-transform:uppercase;margin:10px 0 6px">Shooting %</div><div class="chks">'+OST_PCT.map(([k,l,a]) => chip({k,l,a})).join("")+'</div>'+
+    '<div class="muted small" style="font-weight:700;text-transform:uppercase;margin:10px 0 6px">Custom stats</div>'+
+    (c.custom.length ? '<div class="list">'+c.custom.map(x => '<div class="item" style="gap:8px"><button class="chk sm'+(sel.has("c:"+x.id)?' on':'')+'" data-act="ostTog" data-v="c:'+esc(x.id)+'">'+esc(x.abbr||x.name)+'</button><div class="grow small"><b>'+esc(x.name)+'</b><div class="muted">'+(x.type==="log" ? 'Tracked by hand'+(x.unit?' ('+esc(x.unit)+')':'') : 'Adds up '+(x.parts||[]).map(pk => (OST_BASE.find(b => b[0]===pk)||[])[2]).join(' + '))+'</div></div><button class="btn sm ghost" data-act="ostCuEdit" data-id="'+esc(x.id)+'">Edit</button></div>').join("")+'</div>' : '<p class="muted small" style="margin:0 0 6px">None yet. Combine stats (like Steals + Blocks) or track your own number (like vertical jump or practice free throws).</p>')+
+    '<button class="btn sm" data-act="ostCuNew" style="margin-top:8px">＋ Custom stat</button>'+
+    '<div class="sheetBtns"><button class="btn" data-act="ostReset">Use the usual 4</button><button class="btn red" data-act="ostPickSave">Save</button></div>'); }
+function ostCuModal(x){ const isNew = !x || !x.id; x = x || {id:"", name:"", abbr:"", type:"sum", parts:[], unit:""}; OSTC.cu = clone(x);
+  const parts = new Set(x.parts||[]);
+  modal('<h3>'+(isNew ? 'New custom stat' : 'Edit custom stat')+'</h3>'+
+    '<div class="seg siSeg"><button class="'+(x.type!=="log"?"on":"")+'" data-act="ostCuType" data-v="sum">➕ Combine stats</button><button class="'+(x.type==="log"?"on":"")+'" data-act="ostCuType" data-v="log">✍️ Track my own</button></div>'+
+    '<div class="grid g2" style="gap:10px"><label class="fld"><span>Name</span><input id="cuName" maxlength="40" value="'+esc(x.name)+'" placeholder="'+(x.type==="log"?'e.g. Vertical jump':'e.g. Stocks')+'"></label><label class="fld"><span>Short label</span><input id="cuAbbr" maxlength="8" value="'+esc(x.abbr)+'" placeholder="'+(x.type==="log"?'VERT':'STK')+'"></label></div>'+
+    (x.type==="log" ? '<label class="fld"><span>Unit (optional)</span><input id="cuUnit" maxlength="12" value="'+esc(x.unit||"")+'" placeholder="in, makes, sec…"></label><p class="muted small">You log a number whenever you want; the tile shows the latest, your best and how many you have logged.</p>'
+      : '<div class="muted small" style="margin:4px 0 6px">Add up these stats</div><div class="chks">'+OST_BASE.map(([k,l,a]) => '<button class="chk sm'+(parts.has(k)?' on':'')+'" data-act="ostCuPart" data-v="'+k+'" title="'+esc(l)+'">'+a+'</button>').join("")+'</div><p class="muted small">Shown per game or as a total, like the other stats.</p>')+
+    '<div class="sheetBtns">'+(isNew ? '<button class="btn" data-act="ostCuBack">Back</button>' : '<button class="btn ghost" data-act="ostCuDel" style="color:var(--red2)">Delete</button>')+'<button class="btn red" data-act="ostCuSave">Save stat</button></div>'); }
+function ostLogModal(key, id){ const c = ostCfg(), cu = c.custom.find(x => x.id === id); if (!cu) return; const E = ((c.logs[key]||{})[id]||[]).slice().sort((a,b) => b.d.localeCompare(a.d));
+  modal('<h3>'+esc(cu.name)+'</h3><div class="grid g2" style="gap:10px"><label class="fld"><span>Date</span><input id="lgD" type="date" value="'+today()+'"></label><label class="fld"><span>Value'+(cu.unit?' ('+esc(cu.unit)+')':'')+'</span><input id="lgV" type="number" step="any" inputmode="decimal" placeholder="0"></label></div>'+
+    '<button class="btn red sm" data-act="ostLogAdd" data-k="'+esc(key)+'" data-id="'+esc(id)+'">＋ Log it</button>'+
+    (E.length ? '<div class="list" style="margin-top:12px">'+E.map(e => '<div class="item"><div class="grow"><b>'+esc(String(e.v))+(cu.unit?' '+esc(cu.unit):'')+'</b> <span class="muted small">'+dNice(e.d)+'</span></div><button class="btn sm ghost" data-act="ostLogDel" data-k="'+esc(key)+'" data-id="'+esc(id)+'" data-d="'+esc(e.d)+'" data-v="'+esc(String(e.v))+'">Remove</button></div>').join("")+'</div>' : '<p class="muted small">Nothing logged yet.</p>')+
+    '<div class="sheetBtns"><button class="btn" data-act="close">Done</button></div>'); setTimeout(() => { const i = $("#lgV"); if (i) i.focus(); }, 60); }
 function vGoals(c){
   if (NET_ON()) { connLoad(false); goalsLoad(false); }
   const info = playerInfo(c.o, c.t, c.p), gs = goalsFor(c.o, c.t, c.p), a = 'data-o="'+esc(c.o)+'" data-t="'+esc(c.t)+'" data-p="'+esc(c.p)+'"';
   const {tot} = playerTotals(c.o, c.t, c.p);
   let h = '<div class="card"><div class="row" style="gap:10px;flex-wrap:wrap"><div class="grow"><h2 style="font-size:20px">'+esc(info.name)+'</h2><div class="muted small">'+esc(info.teamName)+'</div></div><button class="btn red sm" data-act="goalNew" '+a+'>＋ New goal</button><button class="btn sm" data-act="goPlan" '+a+'>📅 Plan</button>'+(NET_ON() ? '<button class="btn sm" data-act="goConnect" '+a+'>👥 People</button>' : '')+'</div>'+
-    '<div class="dTiles" style="margin-top:10px">'+["pts","reb","ast","st","fgp","ftp"].map(k => dashTile(tot.gp ? statVal(tot,k)+(STAT_GOALS[k][1]) : null, k==="fgp"?"FG%":k==="ftp"?"FT%":k==="st"?"STL":k.toUpperCase())).join("")+'</div></div>';
+    '</div>';
+  h += ostSection(c, pkey(c.o, c.t, c.p), tot);
   ["short","long"].forEach(term => { const L = gs.filter(g => (g.term||"short") === term);
     h += '<div class="sect"><h2>'+(term==="short" ? "⚡ Short-term goals" : "🏔 Long-term goals")+'</h2></div>'+(L.length ? L.map(goalCard).join("") : '<div class="card muted small">'+(term==="short" ? "Goals for the next few weeks, like 100 free throws a day or 8 points a game." : "Season or year goals, like 45% from the field or making varsity.")+'</div>'); });
   return h;
@@ -1325,7 +1385,7 @@ function goalModal(g, ref){
   const isNew = !g, ms = myPlayers(); g = g || {kind:"stat", term:"short", stat:"pts", start_date:today(), template:"", owner_uid: ref ? ref.o : (ms[0]||{}).o, tid: ref ? ref.t : (ms[0]||{}).t, pid: ref ? ref.p : (ms[0]||{}).p};
   const due = g.due_date || dISO(new Date(Date.now() + (g.term==="long" ? 120 : 28)*864e5));
   const who = isNew && !ref && ms.length > 1 ? '<label class="fld"><span>Player</span><select id="gWho">'+ms.map(m => { const i = playerInfo(m.o,m.t,m.p); return '<option value="'+esc(pkey(m.o,m.t,m.p))+'">'+esc(i.name)+' · '+esc(i.teamName)+'</option>'; }).join("")+'</select></label>' : '';
-  modal('<h3>'+(isNew ? "New goal" : "Edit goal")+'</h3>'+who+
+  modal('<h3>'+(isNew ? "New goal" : "Edit goal")+'</h3>'+(isNew ? '' : '<p class="muted small" style="margin-top:-4px">Change anything below and tap Save. Pick a template only if you want a new daily plan; otherwise the current plan is kept and its goal day moves with the deadline.</p>')+who+
     '<div class="seg siSeg"><button class="'+(g.kind==="stat"?"on":"")+'" data-act="gKind" data-v="stat">📊 Stat goal</button><button class="'+(g.kind!=="stat"?"on":"")+'" data-act="gKind" data-v="practice">🏀 Practice goal</button></div>'+
     '<div class="seg siSeg"><button class="'+(g.term!=="long"?"on":"")+'" data-act="gTerm" data-v="short">⚡ Short term</button><button class="'+(g.term==="long"?"on":"")+'" data-act="gTerm" data-v="long">🏔 Long term</button></div>'+
     '<input type="hidden" id="gKindV" value="'+esc(g.kind)+'"><input type="hidden" id="gTermV" value="'+esc(g.term||"short")+'"><input type="hidden" id="gId" value="'+esc(g.id||"")+'">'+
@@ -1334,7 +1394,7 @@ function goalModal(g, ref){
     '<label class="fld"><span>Goal</span><input id="gTitle" maxlength="200" value="'+esc(g.title||"")+'" placeholder="'+(g.kind==="stat" ? "Leave empty to name it from the stat" : "e.g. Make 100 free throws a day")+'"></label>'+
     '<div class="grid g2" style="gap:10px"><label class="fld"><span>Start</span><input id="gStart" type="date" value="'+esc(g.start_date||today())+'"></label><label class="fld"><span>Deadline</span><input id="gDue" type="date" value="'+esc(due)+'"></label></div>'+
     '<details class="card" style="margin:10px 0;padding:10px 12px"'+(isNew?' open':'')+'><summary style="font-weight:700;cursor:pointer">📅 Build a daily plan (counts back from the deadline)</summary>'+
-      '<label class="fld"><span>Template</span><select id="gTpl"><option value="">No plan, just the goal</option>'+Object.entries(PLAN_TPL).map(([k,v]) => '<option value="'+k+'"'+((g.template||(isNew && g.kind==="stat" ? STAT_TPL[g.stat] : ""))===k?' selected':'')+'>'+esc(v.name)+'</option>').join("")+'</select></label>'+
+      '<label class="fld"><span>Template</span><select id="gTpl"><option value="">'+(isNew ? 'No plan, just the goal' : 'Keep the current plan')+'</option>'+Object.entries(PLAN_TPL).map(([k,v]) => '<option value="'+k+'"'+((isNew ? (g.template || (g.kind==="stat" ? STAT_TPL[g.stat] : "")) : "")===k?' selected':'')+'>'+(isNew ? '' : 'New plan: ')+esc(v.name)+'</option>').join("")+'</select></label>'+
       '<div class="grid g2" style="gap:10px"><label class="fld"><span>Start at</span><input id="gFrom" type="number" inputmode="numeric" placeholder="auto"></label><label class="fld"><span>Build up to</span><input id="gTo" type="number" inputmode="numeric" placeholder="auto"></label></div>'+
       '<div class="muted small" style="margin:4px 0">Practice days</div><div class="chks" id="gDays">'+DOW.map((d,i) => '<button class="chk sm'+([1,2,3,4,5].includes(i)?' on':'')+'" data-act="gDay" data-v="'+i+'">'+d+'</button>').join("")+'</div>'+
       (!isNew && (g.plan||[]).length ? '<p class="muted small" style="margin:8px 0 0">This goal already has a '+(g.plan||[]).length+'-step plan. Picking a template and saving replaces it.</p>' : '<p class="muted small" style="margin:8px 0 0">The app spreads the work over your practice days and builds up to the target by the deadline. Every day can be edited in the calendar.</p>')+
@@ -4006,11 +4066,13 @@ document.addEventListener("click", async ev => {
       if (kind === "stat" && (target === "" || isNaN(+target))) { toast("Enter a target for the stat"); break; }
       let title = $("#gTitle").value.trim(); if (!title) { if (kind === "stat") title = target+(STAT_GOALS[stat][1])+" "+STAT_GOALS[stat][0].replace(/ \(.*\)/,"").replace(" per game"," a game").toLowerCase(); else { toast("Describe the goal"); break; } }
       const g = {...(old||{}), owner_uid:ref[0], tid:ref[1], pid:ref[2], title, kind, term:$("#gTermV").value, stat: kind === "stat" ? stat : null, target: kind === "stat" ? +target : null, start_date:start, due_date:due, status:(old && old.status) || "active"};
-      if (!old) { g.creator_role = myRoleFor(ref[0], ref[1], ref[2]) || "coach"; g.creator_name = AUTH && AUTH.email ? AUTH.email.split("@")[0] : ""; if (NET_ON()) g.created_by = AUTH.uid;
+      if (!old) { g.creator_role = myRoleFor(ref[0], ref[1], ref[2]) || "coach"; g.creator_name = AUTH ? acctName() : ""; if (NET_ON()) g.created_by = AUTH.uid;
         if (kind === "stat") { const {tot} = playerTotals(ref[0], ref[1], ref[2]); g.baseline = tot.gp ? statVal(tot, stat) : null; } }
       const tpl = $("#gTpl").value; if (tpl) { const days = [...document.querySelectorAll("#gDays .chk.on")].map(b => +b.dataset.v); g.template = tpl; g.plan = buildPlan({template:tpl, start, due, days, from:$("#gFrom").value, to:$("#gTo").value, title}); }
       else if (!old) g.plan = [{id:goalUid()+"m", d:due, text:"🎯 Goal day: "+title, milestone:true, done:false}];
-      el.disabled = true; try { await goalSave(g); closeModal(); toast(tpl ? "Goal saved with a "+(g.plan||[]).filter(x=>!x.milestone).length+"-step plan" : "Goal saved"); render(); } catch(e) { el.disabled = false; toast("Couldn't save: "+e.message); } break; }
+      else { g.plan = (old.plan||[]).map(x => x.milestone && x.d === old.due_date ? {...x, d:due, text:"🎯 Goal day: "+title} : x); if (!g.plan.some(x => x.milestone)) g.plan.push({id:goalUid()+"m", d:due, text:"🎯 Goal day: "+title, milestone:true, done:false}); }
+      if (old) { g.edited_at = new Date().toISOString(); g.edited_by = AUTH ? acctName() : ""; }
+      el.disabled = true; try { await goalSave(g); closeModal(); toast(old && !tpl ? "Goal updated" : tpl ? "Goal saved with a "+(g.plan||[]).filter(x=>!x.milestone).length+"-step plan" : "Goal saved"); render(); } catch(e) { el.disabled = false; toast("Couldn't save: "+e.message); } break; }
     case "goalDone": { const g = goalsAll().find(x => x.id === d.id); if (!g) break; try { await goalSave({...g, status: g.status === "done" ? "active" : "done"}); toast(g.status === "done" ? "Reopened" : "🎉 Goal reached!"); render(); } catch(e) { toast(e.message); } break; }
     case "goalDel": { if (!confirm("Delete this goal and its plan?")) break; try { await goalDelete(d.id); toast("Deleted"); render(); } catch(e) { toast(e.message); } break; }
     case "planMon": { const [y,m] = (PLANMON || today().slice(0,7)).split("-").map(Number); const nd = new Date(y, m-1 + (+d.v), 1); PLANMON = nd.getFullYear()+"-"+String(nd.getMonth()+1).padStart(2,"0"); render(); break; }
@@ -4061,6 +4123,25 @@ document.addEventListener("click", async ev => {
     case "dashReset": DASHC = {show:{...DASH_DEF}, order:[...DASH_ORDER], team:"", lm:(DASHC||{}).lm||"avg"}; dashCustModal(); break;
     case "dashSave": if (DASHC) { DASHC.team = ($("#dashTeamSel")||{}).value ?? DASHC.team; dashSaveCfg(DASHC); DASHC = null; closeModal(); render(); toast("Dashboard saved"); } break;
     case "dashLm": { const c = dashCfg(); c.lm = d.m === "tot" ? "tot" : "avg"; dashSaveCfg(c); render(); break; }
+    case "ostMode": { const c = ostCfg(); c.mode = d.m === "tot" ? "tot" : "avg"; ostSave(c); render(); break; }
+    case "ostPick": { const c = ostCfg(); OSTC = {key:d.k, sel:ostShown(c, d.k), custom:clone(c.custom)}; closeModal(); ostPickModal(); break; }
+    case "ostTog": if (OSTC) { const i = OSTC.sel.indexOf(d.v); if (i >= 0) OSTC.sel.splice(i, 1); else OSTC.sel.push(d.v); ostPickModal(); } break;
+    case "ostReset": if (OSTC) { OSTC.sel = [...OST_DEF]; ostPickModal(); } break;
+    case "ostPickSave": if (OSTC) { const c = ostCfg(); c.custom = OSTC.custom; c.show[OSTC.key] = OSTC.sel; const ids = new Set(c.custom.map(x => "c:"+x.id)); Object.keys(c.show).forEach(k => c.show[k] = c.show[k].filter(v => !v.startsWith("c:") || ids.has(v))); ostSave(c); OSTC = null; closeModal(); render(); toast("Stats saved"); } break;
+    case "ostCuNew": if (OSTC) ostCuModal(null); break;
+    case "ostCuEdit": if (OSTC) ostCuModal(OSTC.custom.find(x => x.id === d.id)); break;
+    case "ostCuBack": if (OSTC) ostPickModal(); break;
+    case "ostCuType": if (OSTC && OSTC.cu) { const x = OSTC.cu; x.name = $("#cuName").value; x.abbr = $("#cuAbbr").value; x.type = d.v; ostCuModal(x); } break;
+    case "ostCuPart": if (OSTC && OSTC.cu) { const P = OSTC.cu.parts = OSTC.cu.parts || [], i = P.indexOf(d.v); if (i >= 0) P.splice(i, 1); else P.push(d.v); el.classList.toggle("on"); } break;
+    case "ostCuSave": if (OSTC && OSTC.cu) { const x = OSTC.cu; x.name = ($("#cuName").value||"").trim(); x.abbr = ($("#cuAbbr").value||"").trim().toUpperCase(); if ($("#cuUnit")) x.unit = ($("#cuUnit").value||"").trim();
+      if (!x.name) { toast("Give the stat a name"); break; } if (x.type !== "log" && !(x.parts||[]).length) { toast("Pick at least one stat to add up"); break; }
+      if (!x.abbr) { const W = x.name.replace(/[^A-Za-z0-9 ]/g,"").trim().split(/\s+/).filter(Boolean); x.abbr = (W.length > 1 ? W.map(w => w[0]).join("") : (W[0]||x.name)).toUpperCase().slice(0,5); }
+      if (!x.id) { x.id = Math.random().toString(36).slice(2,9); OSTC.custom.push(x); if (!OSTC.sel.includes("c:"+x.id)) OSTC.sel.push("c:"+x.id); } else { const i = OSTC.custom.findIndex(y => y.id === x.id); if (i >= 0) OSTC.custom[i] = x; }
+      if (x.type === "log") delete x.parts; else delete x.unit; OSTC.cu = null; ostPickModal(); } break;
+    case "ostCuDel": if (OSTC && OSTC.cu && confirm("Delete this custom stat? Anything logged for it is deleted too.")) { const id = OSTC.cu.id; OSTC.custom = OSTC.custom.filter(x => x.id !== id); OSTC.sel = OSTC.sel.filter(v => v !== "c:"+id); const c = ostCfg(); Object.values(c.logs).forEach(L => delete L[id]); c.custom = OSTC.custom; ostSave(c); OSTC.cu = null; ostPickModal(); } break;
+    case "ostLog": ostLogModal(d.k, d.id); break;
+    case "ostLogAdd": { const v = parseFloat(($("#lgV")||{}).value), dt = ($("#lgD")||{}).value || today(); if (!isFinite(v)) { toast("Enter a number"); break; } const c = ostCfg(); const L = (c.logs[d.k] = c.logs[d.k] || {}); (L[d.id] = L[d.id] || []).push({d:dt, v}); ostSave(c); render(); ostLogModal(d.k, d.id); toast("Logged"); break; }
+    case "ostLogDel": { const c = ostCfg(), L = ((c.logs[d.k]||{})[d.id]||[]), i = L.findIndex(e => e.d === d.d && String(e.v) === d.v); if (i >= 0) { L.splice(i, 1); ostSave(c); render(); ostLogModal(d.k, d.id); } break; }
     case "nameEdit": closeModal(); nameModal(false); break;
     case "nameSave": { const v = (($("#nmIn")||{}).value||"").trim(); if (!v) { toast("Enter your name"); break; } el.disabled = true;
       try { const n = await nameSave(v); closeModal(); toast("Saved — you'll show as "+n); if (typeof connLoad === "function") connLoad(); render(); } catch(e) { el.disabled = false; toast("Couldn't save: "+e.message); } break; }
