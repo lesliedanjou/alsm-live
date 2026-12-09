@@ -1099,7 +1099,7 @@ const STORE_IDS = {"alsm.general.monthly":"general", "alsm.general.annual":"gene
 const STORE_ORDER = [["general",[["alsm.general.monthly","per month"],["alsm.general.annual","per year"],["alsm.general.2year","for 2 years"]]],["pro",[["alsm.pro.monthly","per month"],["alsm.pro.annual","per year"],["alsm.pro.2year","for 2 years"]]]];
 const TWO_YEARS_MS = 2 * 365.25 * 864e5;
 const FEAT = {external:"pro", exports:"general", uploads:"general", both:"pro", hustle:"pro", pbp:"pro", allpdf:"pro", ranges:"pro", live:"pro", brand:"pro"};
-const FEAT_LABEL = {external:"Trainers and mentors (goals and chat)", exports:"PDF and CSV downloads", uploads:"Uploading box scores", both:"Tracking both teams", hustle:"Hustle plays", pbp:"Play-by-play sheet uploads", allpdf:"The all-players PDF", ranges:"Last 2/5/10 games and custom ranges", live:"📡 Live follow codes", brand:"Your logo and home page text", games:"More than 3 games", teams:"More teams"};
+const FEAT_LABEL = {external:"Trainers and mentors (goals and chat)", exports:"PDF and CSV downloads", uploads:"Uploading box scores", both:"Tracking both teams", hustle:"Hustle plays", pbp:"Play-by-play sheet uploads", allpdf:"The all-players PDF", ranges:"Last 2/5/10 games and custom ranges", live:"📡 Live follow codes", brand:"Your logo and home page text", games:"More games", teams:"More teams"};
 let ACCT = (function(){ try { return JSON.parse(localStorage.getItem("alsm-acct")||"{}"); } catch(e) { return {}; } })(); // {plan:{plan,expires}, admin}
 async function acctRefresh(){
   if (!AUTH || !LIVE_NET) return;
@@ -1129,19 +1129,22 @@ function planNow(){
 }
 function allowed(f){ return PLAN_RANK[planNow()] >= PLAN_RANK[FEAT[f] || "general"]; }
 function upsell(f, inModal){
-  const need = f === "teams" ? (planNow() === "free" ? "general" : "pro") : f === "games" ? "general" : (FEAT[f] || "general");
-  const msg = (FEAT_LABEL[f] || "This") + " is part of the " + PLAN_NAMES[need] + " plan.";
+  const cur = planNow(), limitHit = f === "games" || f === "teams", need = limitHit ? (cur === "free" ? "general" : cur === "general" ? "pro" : "org") : (FEAT[f] || "general");
+  const lim = f === "games" ? gameLimit() : f === "teams" ? teamLimit() : 0, what = f === "games" ? "games" : "teams";
+  const msg = limitHit ? "Your "+PLAN_NAMES[cur]+" plan includes "+lim+" "+what+(cur === "free" && f === "games" ? " to try it out" : "")+", and you've reached it."+(need === "org" ? " A Team or organization plan has no limit." : " Upgrade to "+PLAN_NAMES[need]+" for more.") : (FEAT_LABEL[f] || "This") + " is part of the " + PLAN_NAMES[need] + " plan.";
   if (inModal) { toast(msg + " See Settings → Plans."); return; }
-  modal('<h3>'+(need === "pro" ? "⭐ Pro" : "General")+' feature</h3><p>'+esc(msg)+'</p>'+(f === "games" ? '<p class="muted small">The free plan includes your first 3 games. Your games are safe; upgrade to keep tracking.</p>' : f === "teams" ? '<p class="muted small">Free includes 1 team, General 3, Pro unlimited.</p>' : '')+
+  modal('<h3>'+(limitHit ? (f === "games" ? "Game limit reached" : "Team limit reached") : (need === "pro" ? "⭐ Pro" : "General")+' feature')+'</h3><p>'+esc(msg)+'</p>'+(limitHit ? '<p class="muted small">Games: Free 3 · General 10 · Pro 25. Teams: Free 1 · General 3 · Pro 10. Team and organization plans have no limits. Your games and teams are safe.</p>' : '')+
     '<div class="sheetBtns"><button class="btn" data-act="close">Not now</button><button class="btn red" data-act="goPlans">See plans</button></div>');
 }
 function photosUsed(){ const m = new Date().toISOString().slice(0,7), u = S.settings.photoUse; return u && u.m === m ? u.n : 0; }
 function photoCount(){ if (!LIVE_NET) return; const m = new Date().toISOString().slice(0,7), u = S.settings.photoUse; S.settings.photoUse = {m, n: (u && u.m === m ? u.n : 0) + 1}; persist("settings", "photoUse"); }
-function teamLimit(){ return {free:1, general:3, pro:Infinity}[planNow()]; }
+const GAME_LIMIT = {free:3, general:10, pro:25}, TEAM_LIMIT = {free:1, general:3, pro:10}; // team and organization plans: no limit
+function teamLimit(){ const v = TEAM_LIMIT[planNow()]; return v == null ? Infinity : v; }
+function gameLimit(){ const v = GAME_LIMIT[planNow()]; return v == null ? Infinity : v; }
 function gateAct(a, d){ // returns false to stop the action
   if (FOLLOW || !LIVE_NET) return true;
   const plan = planNow();
-  if ((a === "newGame" || a === "ngLive") && plan === "free" && Object.keys(S.games).length >= 3) { upsell("games"); return false; }
+  if ((a === "newGame" || a === "ngLive") && Object.keys(S.games).length >= gameLimit()) { upsell("games"); return false; }
   if (a === "newTeam" && Object.keys(S.teams).length >= teamLimit()) { upsell("teams"); return false; }
   if ((a === "csv" || a === "copyCsv") && !allowed("exports")) { upsell("exports"); return false; }
   if (a === "pdf" && !allowed(d.kind === "allplayers" ? "allpdf" : "exports")) { upsell(d.kind === "allplayers" ? "allpdf" : "exports"); return false; }
@@ -3220,8 +3223,8 @@ const PRICING = { // keep in step with docs/Pricing.md and mobile-starter/src/bi
   pro:{name:"Pro", who:"Coaches, trainers and serious scorekeepers", prices:[["$9.99","per month"],["$79.99","per year"],["$149.99","for 2 years · save $9.99"]]}
 };
 const PLAN_ROWS = [ // [feature, free, general, pro]: true / false / text
-  ["Games you can track", "3", "Unlimited", "Unlimited"],
-  ["Teams", "1", "3", "Unlimited"],
+  ["Games you can track", "3", "10", "25"],
+  ["Teams", "1", "3", "10"],
   ["Live tracking, box scores, play-by-play and timeline", true, true, true],
   ["Shot charts by quarter or half, hot streaks, Last 5 plays", true, true, true],
   ["Player pages and season stats", true, true, true],
@@ -3252,9 +3255,9 @@ function buyBtns(k){
 }
 function planStatus(){
   if (!LIVE_NET) return "";
-  const mine = planNow(), native = !!storePlugin(), gl = Math.max(0, 3 - Object.keys(S.games).length);
+  const mine = planNow(), native = !!storePlugin(), lim = gameLimit(), used = Object.keys(S.games).length, gl = Math.max(0, lim - used);
   return '<div class="card" style="margin-bottom:12px"><div class="row" style="gap:12px;flex-wrap:wrap"><div class="grow"><div class="muted small">Your plan</div><div class="disp" style="font-size:22px">'+PLAN_NAMES[mine]+'</div>'+
-    (mine === "free" ? '<div class="muted small">'+(gl ? gl+' free game'+(gl===1?'':'s')+' left' : 'All 3 free games used')+'</div>' : '')+'</div>'+
+    (isFinite(lim) ? '<div class="muted small">'+Math.min(used, lim)+' of '+lim+' games used'+(gl ? ' · '+gl+' left' : '')+' · '+Object.keys(S.teams).length+' of '+teamLimit()+' team'+(teamLimit()===1?'':'s')+'</div>' : '<div class="muted small">No game or team limit</div>')+'</div>'+
     (native ? '<button class="btn sm" data-act="restore">Restore purchases</button>'+(mine !== "free" ? '<button class="btn sm ghost" data-act="manageSubs">Manage</button>' : '') : '')+
     (!AUTH ? '<button class="btn sm '+(native ? 'ghost' : 'red')+'" data-act="signIn">Sign in</button>' : '')+'</div>'+
     (native ? '<p class="muted small" style="margin:10px 0 0">Monthly and yearly plans renew automatically until you cancel in your App Store settings, at least 24 hours before the period ends. 2-year plans are paid once and don\'t renew. Payment is charged to your Apple Account. <a href="'+WEB_URL+'/terms" target="_blank" rel="noopener" style="color:inherit">Terms</a> · <a href="'+WEB_URL+'/privacy" target="_blank" rel="noopener" style="color:inherit">Privacy</a></p>' : '')+'</div>';
@@ -3292,7 +3295,7 @@ function vPlans(){
     ["League","$999/yr · $499/season","Up to 40 member teams","Standings · league leaders · neutral scorekeepers"],
     ["Tournament","$199/event · $1,499/yr","Up to 32 teams per event","Event page · brackets · all-tournament leaders · QR codes for families"],
     ["District","$2,499/yr","Up to 10 schools","Every school's dashboard · district leaders · SSO and data agreement"]];
-  return planStatus()+'<div class="card" style="margin-bottom:12px"><h2 style="font-size:20px">Plans</h2><p class="muted small" style="margin:6px 0 0">Start free with your first 3 games, no card needed. General and Pro are bought in the App Store or Google Play, monthly, yearly or 2 years at a time. Viewing stats someone shares with you is always free.</p></div>'+
+  return planStatus()+'<div class="card" style="margin-bottom:12px"><h2 style="font-size:20px">Plans</h2><p class="muted small" style="margin:6px 0 0">Start free with your first 3 games, no card needed. General tracks up to 10 games and 3 teams; Pro up to 25 games and 10 teams. Need more? Team and organization plans have no limits. General and Pro are bought in the App Store or Google Play, monthly, yearly or 2 years at a time. Viewing stats someone shares with you is always free.</p></div>'+
     '<div class="grid g3 planGrid">'+card("free")+card("general")+card("pro", true)+'</div>'+
     '<div class="sect"><h2>Compare plans</h2></div><div class="tablewrap"><table class="box planCmp"><thead><tr><th>Feature</th><th>Free</th><th>General</th><th class="sort">Pro</th></tr></thead><tbody>'+
       PLAN_ROWS.map(r => '<tr><td>'+esc(r[0])+'</td><td>'+ck(r[1])+'</td><td>'+ck(r[2])+'</td><td>'+ck(r[3])+'</td></tr>').join("")+
@@ -3955,7 +3958,7 @@ function vSettings(){
   return statusBanner()+'<div class="card" style="text-align:center"><div class="badge" style="width:120px;margin:0 auto 10px;border-radius:16px;padding:8px"><img src="'+LOGO+'" alt="" style="width:100%"></div><h2 style="font-size:22px">AL SPORTS MEDIA</h2><div class="muted small">Basketball Stats · '+(mode==="cloud"||AUTH?"Synced to your account":"Saved on this device")+'</div></div>'+
   (LIVE_NET ? '<div class="sect"><h2>Account</h2></div>'+accountCard() : '')+
   '<div class="sect"><h2>Access level (demo)</h2></div><div class="card"><p class="muted small" style="margin-top:0">Preview what each role can do. In the store app this comes from each person\'s sign-in.</p><div class="chks">'+ROLES.map(([k,l])=>'<button class="chk '+(myRole()===k?"on":"")+'" data-act="setRole" data-r="'+k+'">'+l+'</button>').join("")+'</div><p class="small" style="margin:10px 0 0">'+esc(ROLES.find(r=>r[0]===myRole())[2])+'</p></div>'+
-  '<div class="sect"><h2>Plans</h2></div><button class="card item" data-act="go" data-v="plans" style="width:100%"><div class="av" style="background:var(--red);border-color:transparent">$</div><div class="grow"><div style="font-weight:700">Plans &amp; pricing</div><div class="muted small">Free (3 games), General, Pro and organization plans</div></div>'+I.chev+'</button>'+
+  '<div class="sect"><h2>Plans</h2></div><button class="card item" data-act="go" data-v="plans" style="width:100%"><div class="av" style="background:var(--red);border-color:transparent">$</div><div class="grow"><div style="font-weight:700">Plans &amp; pricing</div><div class="muted small">Free (3 games), General (10 games), Pro (25 games, 10 teams) and organization plans</div></div>'+I.chev+'</button>'+
   '<div class="sect"><h2>Tracking</h2></div><div class="card" style="padding:4px 16px">'+
   sw("prompts","Smart prompts","Ask for the assist after a make and the rebound after a miss")+
   sw("shots","Shot chart","Tap the court to log where each field goal was taken")+
