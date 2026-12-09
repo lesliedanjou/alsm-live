@@ -347,6 +347,19 @@ button.oTile{cursor:pointer}button.oTile:hover{border-color:var(--red)}
 #tnIn{background:var(--panel2);border:1px solid var(--line);border-radius:10px;color:inherit;font:inherit;padding:8px 10px;resize:vertical}
 .gPct{margin-top:6px;line-height:1.6}.gPct .pill{font-size:11px;padding:1px 8px;margin-right:4px}
 .gAll{margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--panel2);border-radius:10px;padding:6px 10px}
+.msgBtn{order:3;position:relative;display:flex;align-items:center;justify-content:center;flex:none;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);color:#fff;margin-right:6px;padding:0}
+.msgBtn svg{width:19px;height:19px}.msgBtn i{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;font-style:normal;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 4px}.msgBtn i:empty{display:none}
+.mList{padding:2px 4px}.mRow{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;font:inherit;padding:10px 8px;cursor:pointer;border-radius:8px}.mRow:last-child{border-bottom:0}.mRow:hover{background:var(--panel2)}
+.mDot{width:9px;height:9px;border-radius:50%;margin-top:6px;flex:none;background:transparent}.mRow.unread .mDot{background:var(--red)}.mRow.unread .mWho,.mRow.unread .mSub{font-weight:800}.mRow.urgent{box-shadow:inset 3px 0 0 var(--red2)}
+.mWho{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mSub{margin-top:2px}.mSub .pill{font-size:10px;padding:1px 6px}.mSnip{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mBody{white-space:pre-wrap;word-break:break-word;background:var(--panel2);border-radius:12px;padding:12px;margin-top:12px;line-height:1.5}
+.mFld{display:flex;gap:8px;align-items:flex-start;border-bottom:1px solid var(--line);padding:6px 0}.mLab{width:34px;flex:none;color:var(--muted);font-size:13px;padding-top:6px}.mChips{display:flex;flex-wrap:wrap;gap:6px;flex:1;align-items:center}
+.mChip{display:inline-flex;align-items:center;gap:4px;background:var(--panel2);border-radius:999px;padding:3px 4px 3px 10px;font-size:13px}.mChip button{background:none;border:0;color:var(--muted);font-size:16px;cursor:pointer;padding:0 4px}
+.mAdd{background:transparent;border:1px dashed var(--line);border-radius:999px;color:inherit;padding:4px 8px;font:inherit;font-size:13px;max-width:220px}
+.mUrg{display:flex;gap:8px;align-items:center;margin-top:8px;cursor:pointer}.mUrg input{width:18px;height:18px;accent-color:var(--red)}
+#mBodyIn{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;color:inherit;font:inherit;padding:8px 10px;resize:vertical}
+.rpBox{background:var(--panel2);border-radius:12px;padding:8px 12px}.rpBox summary{cursor:pointer}
+.gCuBox{background:var(--panel2);border-radius:12px;padding:10px 12px;margin:4px 0 8px}
 .gDay{background:var(--panel2);border-radius:12px;padding:8px 10px;margin-top:10px}.gDay .pTask{border-bottom-color:var(--line)}
 .pEdit{width:100%;background:transparent;border:0;border-bottom:1px dashed var(--line);color:inherit;padding:2px 0;font:inherit}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
@@ -954,6 +967,7 @@ let LWS_STOP = null;
 function liveDisconnect(){ if (LWS_STOP) LWS_STOP(); clearTimeout(LWS_T); clearInterval(LPOLL); try { LWS && LWS.close(); } catch(e) {} LWS = null; LWS_STOP = null; }
 
 /* ---------- accounts: optional sign-in, cloud copy of your data ---------- */
+const APP_VERSION = "2.0";
 const AUTH_KEY = "alsm-auth", SYNC_COLLS = ["teams","games","orgs","settings"];
 let AUTH = null; try { AUTH = JSON.parse(localStorage.getItem(AUTH_KEY) || "null"); } catch(e) {}
 function authSave(){ try { AUTH ? localStorage.setItem(AUTH_KEY, JSON.stringify(AUTH)) : localStorage.removeItem(AUTH_KEY); } catch(e) {} }
@@ -1206,7 +1220,17 @@ function planStats(g){ // overall and to-date completion of a goal's daily tasks
   const T = (g.plan||[]).filter(x => !x.milestone), td = today(), due = T.filter(x => x.d <= td), avg = L => L.length ? Math.round(L.reduce((a, x) => a + taskPct(x), 0) / L.length) : 0;
   return {total:T.length, overall:avg(T), dueN:due.length, soFar: due.length ? avg(due) : null, done:T.filter(x => taskPct(x) >= 100).length, part:T.filter(x => { const p = taskPct(x); return p > 0 && p < 100; }).length, left:T.filter(x => x.d > td).length}; }
 function dayPct(L){ const T = L.filter(x => !x.milestone); return T.length ? Math.round(T.reduce((a, x) => a + taskPct(x), 0) / T.length) : null; }
+function goalStatInfo(g){ // custom stat goals: definition travels with the goal, so everyone linked sees the same number
+  const def = String(g.stat||"").startsWith("c:") ? (g.stat_def || null) : null; if (!def) return null; const {tot} = playerTotals(g.owner_uid, g.tid, g.pid);
+  if (def.type === "log") { const E = (def.entries||[]).slice().sort((a,b) => a.d.localeCompare(b.d)); return {def, cur: E.length ? +E[E.length-1].v : null, n:E.length, unit:def.unit ? ' '+def.unit : '', log:true}; }
+  const sum = (def.parts||[]).reduce((a, pk) => { const b = OST_BASE.find(x => x[0] === pk); return a + (b ? b[3](tot) : 0); }, 0);
+  return {def, cur: tot.gp ? Math.round(sum/tot.gp*10)/10 : null, n:tot.gp, unit:'', log:false}; }
 function goalProgress(g){
+  const ci = g.kind === "stat" ? goalStatInfo(g) : null;
+  if (ci) { const tgt = +g.target || 0, base = g.baseline == null ? null : +g.baseline, cur = ci.cur; let pct = 0;
+    if (cur != null && tgt) { if (ci.def.lower) pct = cur <= tgt ? 100 : base != null && base > tgt ? Math.max(0, Math.min(99, 100*(base-cur)/(base-tgt))) : Math.max(0, 100 - 100*(cur-tgt)/Math.max(tgt,1));
+      else pct = Math.max(0, Math.min(100, base != null && tgt > base ? 100*(cur-base)/(tgt-base) : 100*cur/tgt)); }
+    return {pct:Math.round(pct), label: cur == null ? (ci.log ? "Nothing logged yet" : "No games yet") : (ci.log ? "Latest " : "")+cur+ci.unit+" of "+tgt+ci.unit+(ci.log ? " · "+ci.n+" logged" : " a game · "+ci.n+" game"+(ci.n===1?"":"s"))}; }
   if (g.kind === "stat") { const {tot} = playerTotals(g.owner_uid, g.tid, g.pid); const cur = tot.gp ? statVal(tot, g.stat) : null; // season average so far
     const tgt = +g.target || 0, base = g.baseline == null ? null : +g.baseline; let pct = 0;
     if (cur != null && tgt) { if (g.stat === "to") pct = cur <= tgt ? 100 : base != null && base > tgt ? Math.max(0, Math.min(99, 100*(base-cur)/(base-tgt))) : Math.max(0, 100 - 100*(cur-tgt)/Math.max(tgt,1));
@@ -1274,22 +1298,45 @@ async function tmsgLoad(){ const k = TMSG.key; if (!k || !NET_ON()) return; cons
 function tmsgListHtml(){ if (TMSG.err) return '<div class="muted small" style="padding:10px">Couldn\'t load messages: '+esc(TMSG.err)+'</div>';
   return TMSG.list.length ? TMSG.list.map(m => { const me = AUTH && m.sender === AUTH.uid; return '<div class="msg'+(me?' me':'')+'"><div class="mb">'+esc(m.body)+'</div><div class="mt">'+(me ? 'You' : esc(m.sender_name || 'Someone'))+' · '+new Date(m.created_at).toLocaleString([], {month:"short", day:"numeric", hour:"numeric", minute:"2-digit"})+'</div></div>'; }).join("") : '<div class="muted small" style="text-align:center;padding:14px">No messages yet. Ask a question or share how it went.</div>'; }
 function taskModal(gid, tid){ const g = goalsAll().find(x => x.id === gid); if (!g) return; const x = (g.plan||[]).find(y => y.id === tid); if (!x) return;
-  const p = taskPct(x), net = NET_ON() && isUuid(gid), ppl = taskPeople(g); TMSG.key = net ? gid+"|"+tid : null; TMSG.list = []; TMSG.err = "";
+  const p = taskPct(x), net = NET_ON() && isUuid(gid), ppl = taskPeople(g); TMSG.key = net ? gid+"|"+tid : null; TMSG.list = []; TMSG.err = ""; TMSG.cur = {g:gid, t:tid};
   modal('<h3 style="margin-bottom:2px">'+esc(x.text)+'</h3><div class="muted small">'+esc(dParse(x.d).toLocaleDateString([], {weekday:"long", month:"short", day:"numeric"}))+' · '+esc(g.title)+(x.milestone ? '' : ' · '+(p>=100 ? '✓ complete' : p+'% done'))+'</div>'+
     '<div class="sect" style="margin-top:14px"><h2 style="font-size:15px">📝 My private note</h2></div><textarea id="tnIn" rows="3" maxlength="2000" placeholder="Only you can see this. How did it feel? What to work on next time?" style="width:100%">'+esc(tnGet(gid, tid))+'</textarea>'+
     '<div class="row" style="gap:8px;align-items:center;margin-top:6px"><span class="muted small grow">🔒 Private: not shared with anyone'+(AUTH ? '; saved to your account' : '; saved on this device')+'.</span><button class="btn sm" data-act="tnSave" data-g="'+esc(gid)+'" data-t="'+esc(tid)+'">Save note</button></div>'+
+    (x.milestone ? '' : '<details class="rpBox" style="margin-top:12px"'+(TMSG.rpOpen?' open':'')+'><summary><b>🔁 Repeat this task</b> <span class="muted small">copy it to more days of this goal</span></summary>'+
+      '<div class="grid g2" style="gap:10px;margin-top:8px"><label class="fld"><span>Repeat</span><select id="rpMode"><option value="daily">Every day</option><option value="days">On chosen days</option><option value="every">Every few days</option><option value="weekly">Once a week ('+DOW[dParse(x.d).getDay()]+')</option></select></label>'+
+      '<label class="fld" id="rpEveryBox" style="display:none"><span>Every how many days</span><input id="rpEvery" type="number" min="2" max="30" value="2" inputmode="numeric"></label></div>'+
+      '<div id="rpDaysBox" style="display:none"><div class="muted small" style="margin-bottom:4px">On these days</div><div class="chks" id="rpDays">'+DOW.map((dn,i) => '<button class="chk sm'+([1,2,3,4,5].includes(i)?' on':'')+'" data-act="rpDay" data-v="'+i+'">'+dn+'</button>').join("")+'</div></div>'+
+      '<div class="grid g2" style="gap:10px"><label class="fld"><span>From</span><input id="rpFrom" type="date" value="'+dISO(new Date(dParse(x.d).getTime() + 864e5 + 36e5))+'" min="'+esc(g.start_date || x.d)+'" max="'+esc(g.due_date || "")+'"></label><label class="fld"><span>Until</span><input id="rpTo" type="date" value="'+esc(g.due_date || x.d)+'" min="'+esc(x.d)+'" max="'+esc(g.due_date || "")+'"></label></div>'+
+      '<label class="mUrg"><input type="checkbox" id="rpSkip" checked> <span class="small">Skip days that already have this task</span></label>'+
+      '<div id="rpPrev" class="small muted" style="margin:6px 0"></div>'+
+      '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm red" data-act="rpAdd" data-g="'+esc(gid)+'" data-t="'+esc(tid)+'">Add copies</button>'+((g.plan||[]).some(y => y.rep === tid && taskPct(y) === 0 && y.d > today()) ? '<button class="btn sm ghost" data-act="rpDel" data-g="'+esc(gid)+'" data-t="'+esc(tid)+'">Remove upcoming copies</button>' : '')+'</div>'+
+      '<p class="muted small" style="margin:6px 0 0">Copies start at 0% and run until the goal\'s deadline at most. Days still to come stay locked for checking until they arrive.</p></details>')+
     '<div class="sect" style="margin-top:14px"><h2 style="font-size:15px">💬 Messages</h2></div>'+
     (!net ? '<div class="card muted small">'+(LIVE_NET ? 'Sign in to message the coach, parents and trainers linked to this player. <button class="btn sm" data-act="signIn">Sign in</button>' : 'Messages work in the AL Sports Media app and on the website when you\'re signed in.')+'</div>'
       : '<div class="muted small" style="margin:-4px 0 6px">'+(ppl.length ? 'Seen by: '+ppl.join(', ') : 'No one else is linked to this player yet. Invite people from 👥 People.')+(ppl.length ? '. Parents can always read these.' : '')+'</div>'+
         '<div id="tmBox" class="chatBox" style="max-height:260px">'+'<div class="muted small" style="text-align:center;padding:14px">Loading…</div></div>'+
         '<div class="row" style="gap:8px;margin-top:8px"><input id="tmIn" maxlength="2000" placeholder="Write a message about this task" style="flex:1"><button class="btn red sm" data-act="tmSend">Send</button></div>')+
     '<div class="sheetBtns"><button class="btn" data-act="tmClose">Done</button></div>');
+  setTimeout(rpPreview, 30); TMSG.rpOpen = false;
   if (net) { tmsgLoad(); clearInterval(TMSG.timer); TMSG.timer = setInterval(() => { if (!TMSG.key || !$("#tmBox")) { clearInterval(TMSG.timer); TMSG.key = null; return; } tmsgLoad(); }, 10000); }
 }
+function rpDates(g, x, o){ // dates to copy a task to, from the repeat settings
+  const out = [], from = dParse(o.from), to = dParse(o.to), have = new Set((g.plan||[]).filter(y => !y.milestone && y.text === x.text).map(y => y.d)); let i = 0;
+  for (let t = new Date(from); t <= to && out.length < 400; t = new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1), i++) { const ds = dISO(t);
+    if (o.mode === "days" && !o.days.includes(t.getDay())) continue; if (o.mode === "every" && i % Math.max(1, o.every) !== 0) continue; if (o.mode === "weekly" && t.getDay() !== dParse(x.d).getDay()) continue;
+    if (o.skip && have.has(ds)) continue; if (ds === x.d) continue; out.push(ds); }
+  return out; }
+function rpRead(){ const g = id => $("#"+id) || {}; return {mode:g("rpMode").value || "daily", days:[...document.querySelectorAll("#rpDays .chk.on")].map(b => +b.dataset.v), every:+g("rpEvery").value || 2, from:g("rpFrom").value, to:g("rpTo").value, skip:!!g("rpSkip").checked}; }
+function rpPreview(){ const box = $("#rpPrev"), k = TMSG.cur; if (!box || !k) return; const g = goalsAll().find(y => y.id === k.g), x = g && (g.plan||[]).find(y => y.id === k.t); if (!x) return; const o = rpRead();
+  ["rpDaysBox","rpEveryBox"].forEach(id => { const el = $("#"+id); if (el) el.style.display = (id === "rpDaysBox" && o.mode === "days") || (id === "rpEveryBox" && o.mode === "every") ? "" : "none"; });
+  if (!o.from || !o.to || o.to < o.from) { box.textContent = "Pick a start and end date."; return; } const L = rpDates(g, x, o);
+  box.innerHTML = L.length ? 'Adds <b>'+L.length+'</b> cop'+(L.length===1?'y':'ies')+': '+L.slice(0,4).map(dNice).join(", ")+(L.length > 4 ? '…' : '') : 'No new days match these settings.'; }
+document.addEventListener("change", e => { if (e.target && /^rp/.test(e.target.id||"")) rpPreview(); });
 function taskRow(r){ const info = playerInfo(r.g.owner_uid, r.g.tid, r.g.pid), p = taskPct(r.x);
   return '<div class="pTask'+(p>=100?' done':'')+'">'+taskChk(r)+'<div class="grow"><div>'+esc(r.x.text)+'</div><div class="muted small">'+esc(info.name)+' · '+esc(r.g.title)+'</div>'+taskDial(r)+'</div>'+taskExtra(r)+'</div>'; }
 /* ----- dashboard widgets: the user picks which show, and in what order ----- */
 const DASH_W = {
+  messages:["💬 Messages","Urgent messages first, then your 3 most recent"],
   recent:["🏀 Most recent game","Score, top performers and shooting from the latest finished game"],
   season:["📈 Current season","Record, scoring, shooting and per-game averages for this season"],
   leaders:["📊 Team high scorers","Bar chart of each player's points this season"],
@@ -1297,7 +1344,7 @@ const DASH_W = {
   today:["📅 Today's plan","Practice tasks planned for today"],
   deadlines:["⏳ Goal deadlines","Goals coming due soon"]
 };
-const DASH_ORDER = ["recent","season","leaders","players","today","deadlines"], DASH_DEF = {recent:true, season:true, leaders:false, players:true, today:true, deadlines:true};
+const DASH_ORDER = ["messages","recent","season","leaders","players","today","deadlines"], DASH_DEF = {messages:true, recent:true, season:true, leaders:false, players:true, today:true, deadlines:true};
 function dashCfg(){ const d = S.settings.dash || {}; const order = (d.order||[]).filter(k => DASH_W[k]); DASH_ORDER.forEach(k => { if (!order.includes(k)) order.push(k); });
   return {show:{...DASH_DEF, ...(d.show||{})}, order, team:d.team||"", lm:d.lm||"avg"}; }
 function dashSaveCfg(c){ S.settings.dash = {show:c.show, order:c.order, team:c.team, lm:c.lm}; persist("settings", "dash"); }
@@ -1346,6 +1393,7 @@ function dashboardHtml(){
     '<button class="btn sm" data-act="dashCust" aria-label="Customize dashboard">⚙︎ Customize</button><button class="btn sm" data-act="dashAdd">＋ Player</button>'+(ms.length ? '<button class="btn sm red" data-act="goalNew">🎯 New goal</button>' : '')+'</div>';
   if (pend.length) h += '<div class="card dPend"><div style="font-weight:800;margin-bottom:6px">Waiting for your approval</div>'+pend.map(c => '<div class="row" style="gap:8px;padding:6px 0;border-top:1px solid var(--line);flex-wrap:wrap"><div class="grow small"><b>'+esc(personName(c))+'</b>'+(c.name ? ' <span class="muted">('+esc(c.email)+')</span>' : '')+' wants to connect as <b>'+esc(ROLE_NAME[c.role])+'</b>'+(c.label?' ('+esc(c.label)+')':'')+' with '+esc(c.player_name||"a player")+'</div><button class="btn sm red" data-act="linkOk" data-id="'+c.id+'">Approve</button><button class="btn sm" data-act="linkNo" data-id="'+c.id+'">Decline</button></div>').join("")+'</div>';
   const cfg = dashCfg(), tid = dashTeam(), W = {};
+  W.messages = () => wMessages();
   W.recent = () => tid ? wRecent(tid) : '';
   W.season = () => tid ? wSeason(tid) : '';
   W.leaders = () => tid ? wLeaders(tid) : '';
@@ -1370,7 +1418,13 @@ function goalDayTasks(g){ const P = g.plan||[]; if (!P.length) return '';
   return '<div class="gDay"><div class="row" style="gap:6px;align-items:center"><button class="btn sm ghost" data-act="gDayNav" data-g="'+esc(g.id)+'" data-v="-1" aria-label="Previous day">‹</button><div class="grow" style="text-align:center"><b>'+lab+'</b>'+(tasks.length ? ' <span class="muted small">· '+dn+'/'+tasks.length+' done · <b>'+dp+'%</b></span>' : '')+'</div>'+(ds !== today() ? '<button class="btn sm ghost" data-act="gDayNav" data-g="'+esc(g.id)+'" data-v="0">Today</button>' : '')+'<button class="btn sm ghost" data-act="gDayNav" data-g="'+esc(g.id)+'" data-v="1" aria-label="Next day">›</button></div>'+
     (rows.length ? rows.map(r => r.x.milestone ? '<div class="pTask'+(taskPct(r.x)>=100?' done':'')+'">'+taskChk(r)+'<div class="grow"><div>'+esc(r.x.text)+'</div></div>'+taskExtra(r)+'</div>' : '<div class="pTask'+(taskPct(r.x)>=100?' done':'')+'">'+taskChk(r)+'<div class="grow"><div>'+esc(r.x.text)+'</div>'+taskDial(r)+'</div>'+taskExtra(r)+'</div>').join("") : '<div class="muted small" style="padding:8px 0;text-align:center">No tasks this day.</div>')+
     (ds > today() ? '<div class="muted small" style="text-align:center;padding:4px 0">🔒 Opens on '+esc(dNice(ds))+'. You can check off and edit tasks on the day.</div>' : '<div style="text-align:center"><button class="btn sm ghost" data-act="planDay" data-v="'+ds+'">＋ Add or edit tasks for '+(ds === today() ? 'today' : 'this day')+'</button></div>')+'</div>'; }
-function goalPctLine(g){ const st = planStats(g); if (!st.total) return '';
+function gLogModal(g){ const def = g.stat_def || {}, E = (def.entries||[]).slice().sort((a,b) => b.d.localeCompare(a.d)), u = def.unit ? ' '+esc(def.unit) : '';
+  modal('<h3>'+esc(def.name || 'Log')+'</h3><p class="muted small" style="margin-top:-4px">Goal: '+esc(g.title)+'. Everyone linked to this player sees these numbers.</p><div class="grid g2" style="gap:10px"><label class="fld"><span>Date</span><input id="glD" type="date" value="'+today()+'" max="'+today()+'"></label><label class="fld"><span>Value'+(def.unit?' ('+esc(def.unit)+')':'')+'</span><input id="glV" type="number" step="any" inputmode="decimal" placeholder="0"></label></div>'+
+    '<button class="btn red sm" data-act="gLogAdd" data-id="'+esc(g.id)+'">＋ Log it</button>'+(E.length ? '<div class="list" style="margin-top:12px">'+E.map(e => '<div class="item"><div class="grow"><b>'+esc(String(e.v))+u+'</b> <span class="muted small">'+dNice(e.d)+'</span></div><button class="btn sm ghost" data-act="gLogDel" data-id="'+esc(g.id)+'" data-d="'+esc(e.d)+'" data-v="'+esc(String(e.v))+'">Remove</button></div>').join("")+'</div>' : '<p class="muted small">Nothing logged yet.</p>')+
+    '<div class="sheetBtns"><button class="btn" data-act="close">Done</button></div>'); setTimeout(() => { const i = $("#glV"); if (i) i.focus(); }, 60); }
+function goalPctLine(g){ const ci = g.kind === "stat" ? goalStatInfo(g) : null, logBtn = ci && ci.log ? '<div style="margin-top:8px"><button class="btn sm" data-act="gLog" data-id="'+esc(g.id)+'">✍️ Log '+esc(ci.def.name)+'</button></div>' : '';
+  return logBtn + goalPctLine0(g); }
+function goalPctLine0(g){ const st = planStats(g); if (!st.total) return '';
   const track = st.soFar == null ? '' : st.soFar >= 80 ? '<span class="pill w">On track</span>' : st.soFar >= 50 ? '<span class="pill">A little behind</span>' : '<span class="pill l">Behind</span>';
   const parts = [];
   if (g.kind === "stat") parts.push('Plan <b>'+st.overall+'%</b> complete');
@@ -1451,6 +1505,11 @@ function vGoals(c){
     h += '<div class="sect"><h2>'+(term==="short" ? "⚡ Short-term goals" : "🏔 Long-term goals")+'</h2></div>'+(L.length ? L.map(goalCard).join("") : '<div class="card muted small">'+(term==="short" ? "Goals for the next few weeks, like 100 free throws a day or 8 points a game." : "Season or year goals, like 45% from the field or making varsity.")+'</div>'); });
   return h;
 }
+function goalStatOptions(g){ const mine = ostCfg().custom, cur = String(g.stat||""); let h = Object.entries(STAT_GOALS).map(([k,v]) => '<option value="'+k+'"'+(cur===k?' selected':'')+'>'+v[0]+'</option>').join("");
+  const cus = mine.map(x => ({k:"c:"+x.id, l:x.name+(x.type==="log" ? ' (logged'+(x.unit?', '+x.unit:'')+')' : ' per game')}));
+  if (cur.startsWith("c:") && !cus.some(x => x.k === cur) && g.stat_def) cus.unshift({k:cur, l:g.stat_def.name+(g.stat_def.type==="log" ? ' (logged)' : ' per game')});
+  if (cus.length) h += '<optgroup label="My custom stats">'+cus.map(x => '<option value="'+esc(x.k)+'"'+(cur===x.k?' selected':'')+'>'+esc(x.l)+'</option>').join("")+'</optgroup>';
+  return h + '<option value="__new">＋ New custom stat…</option>'; }
 function goalModal(g, ref){
   const isNew = !g, ms = myPlayers(); g = g || {kind:"stat", term:"short", stat:"pts", start_date:today(), template:"", owner_uid: ref ? ref.o : (ms[0]||{}).o, tid: ref ? ref.t : (ms[0]||{}).t, pid: ref ? ref.p : (ms[0]||{}).p};
   const due = g.due_date || dISO(new Date(Date.now() + (g.term==="long" ? 120 : 28)*864e5));
@@ -1460,7 +1519,13 @@ function goalModal(g, ref){
     '<div class="seg siSeg"><button class="'+(g.term!=="long"?"on":"")+'" data-act="gTerm" data-v="short">⚡ Short term</button><button class="'+(g.term==="long"?"on":"")+'" data-act="gTerm" data-v="long">🏔 Long term</button></div>'+
     '<input type="hidden" id="gKindV" value="'+esc(g.kind)+'"><input type="hidden" id="gTermV" value="'+esc(g.term||"short")+'"><input type="hidden" id="gId" value="'+esc(g.id||"")+'">'+
     '<input type="hidden" id="gRef" value="'+esc(pkey(g.owner_uid,g.tid,g.pid))+'">'+
-    '<div id="gStatBox" style="'+(g.kind==="stat"?"":"display:none")+'"><div class="grid g2" style="gap:10px"><label class="fld"><span>Stat</span><select id="gStat">'+Object.entries(STAT_GOALS).map(([k,v]) => '<option value="'+k+'"'+(g.stat===k?' selected':'')+'>'+v[0]+'</option>').join("")+'</select></label><label class="fld"><span>Target</span><input id="gTarget" type="number" step="0.1" inputmode="decimal" value="'+esc(g.target==null?"":g.target)+'" placeholder="e.g. 12"></label></div></div>'+
+    '<div id="gStatBox" style="'+(g.kind==="stat"?"":"display:none")+'"><div class="grid g2" style="gap:10px"><label class="fld"><span>Stat</span><select id="gStat">'+goalStatOptions(g)+'</select></label><label class="fld"><span>Target</span><input id="gTarget" type="number" step="0.1" inputmode="decimal" value="'+esc(g.target==null?"":g.target)+'" placeholder="e.g. 12"></label></div>'+
+      '<div id="gCuBox" class="gCuBox" style="display:none"><div class="muted small" style="font-weight:700;text-transform:uppercase;margin-bottom:6px">New custom stat</div>'+
+        '<div class="seg siSeg"><button class="on" data-act="gCuType" data-v="sum">➕ From game stats</button><button data-act="gCuType" data-v="log">✍️ Track by hand</button></div><input type="hidden" id="gCuTypeV" value="sum">'+
+        '<div class="grid g2" style="gap:10px"><label class="fld"><span>Name</span><input id="gCuName" maxlength="40" placeholder="e.g. Stocks, Vertical jump"></label><label class="fld" id="gCuUnitBox" style="display:none"><span>Unit</span><input id="gCuUnit" maxlength="12" placeholder="in, makes, sec"></label></div>'+
+        '<div id="gCuParts"><div class="muted small" style="margin-bottom:4px">Adds up these stats, per game</div><div class="chks">'+OST_BASE.map(([k,l,a]) => '<button class="chk sm" data-act="gCuPart" data-v="'+k+'" title="'+esc(l)+'">'+a+'</button>').join("")+'</div></div>'+
+        '<label class="mUrg"><input type="checkbox" id="gCuLower"> <span class="small">Lower is better (like turnovers or sprint time)</span></label>'+
+        '<label class="mUrg"><input type="checkbox" id="gCuSave" checked> <span class="small"><b>Add to my stat list</b> so I can pick it again and see it in Overall stats</span></label></div></div>'+
     '<label class="fld"><span>Goal</span><input id="gTitle" maxlength="200" value="'+esc(g.title||"")+'" placeholder="'+(g.kind==="stat" ? "Leave empty to name it from the stat" : "e.g. Make 100 free throws a day")+'"></label>'+
     '<div class="grid g2" style="gap:10px"><label class="fld"><span>Start</span><input id="gStart" type="date" value="'+esc(g.start_date||today())+'"></label><label class="fld"><span>Deadline</span><input id="gDue" type="date" value="'+esc(due)+'"></label></div>'+
     '<details class="card" style="margin:10px 0;padding:10px 12px"'+(isNew?' open':'')+'><summary style="font-weight:700;cursor:pointer">📅 Build a daily plan (counts back from the deadline)</summary>'+
@@ -1561,6 +1626,7 @@ document.addEventListener("change", async e => { const el = e.target; if (!el.cl
 document.addEventListener("input", e => { const el = e.target; if (!el.classList || !el.classList.contains("pDial")) return; const v = +el.value, row = el.closest(".pTask");
   const lab = el.parentNode.querySelector(".pDialV"); if (lab) lab.textContent = v+"%";
   const chk = row && row.querySelector(".pChk"); if (chk) { chk.style.setProperty("--p", v+"%"); chk.classList.toggle("on", v >= 100); chk.classList.toggle("part", v > 0 && v < 100); chk.innerHTML = v >= 100 ? "✓" : v ? "<small>"+v+"</small>" : ""; } if (row) row.classList.toggle("done", v >= 100); });
+document.addEventListener("change", e => { if (e.target && e.target.id === "gStat") { const b = $("#gCuBox"); if (b) b.style.display = e.target.value === "__new" ? "" : "none"; if (!($("#gId")||{}).value && $("#gTpl")) $("#gTpl").value = STAT_TPL[e.target.value] || ""; } });
 document.addEventListener("change", async e => { const el = e.target; if (!el.classList || !el.classList.contains("pDial")) return;
   const g = goalsAll().find(x => x.id === el.dataset.g); if (!g) return; const plan = (g.plan||[]).slice(), i = +el.dataset.i; if (!plan[i]) return; const v = +el.value; if (taskLocked(plan[i])) { toast(LOCK_MSG); render(); return; }
   plan[i] = {...plan[i], pct: v, done: v >= 100}; try { await goalSave({...g, plan}); toast(v >= 100 ? "✓ Task complete" : v ? v+"% done" : "Marked not started"); if (cur().v !== "plan" || !$("#modal").innerHTML) render(); } catch(err) { toast("Couldn't save: "+err.message); } });
@@ -1667,6 +1733,56 @@ function canManage(){ return !viewOnly && !readOnly && roleAtLeast("coach"); }  
 function canOrg(){ return !viewOnly && !readOnly && roleAtLeast("admin"); }         // organizations
 
 /* ---------- header / tabs ---------- */
+/* ----- Version 2.0: Messages inbox (subject, urgent, To / CC / BCC, read and unread) ----- */
+const INBOX = {list:[], at:0, busy:false, err:"", contacts:null, cAt:0, filter:"all"};
+function inboxUnread(){ return (INBOX.list||[]).filter(m => m.box === "in" && !m.read_at).length; }
+async function inboxLoad(force){ if (!NET_ON() || INBOX.busy || (!force && Date.now() - INBOX.at < 30000)) return; INBOX.busy = true;
+  try { const before = JSON.stringify((INBOX.list||[]).map(m => [m.id, m.read_at])); INBOX.list = await restApi("rpc/inbox_list", {method:"POST", body:"{}"}) || []; INBOX.err = ""; INBOX.at = Date.now();
+    if (before !== JSON.stringify(INBOX.list.map(m => [m.id, m.read_at])) && !$("#modal").innerHTML) render(); else { const b = $(".msgBtn i"); if (b) b.textContent = inboxUnread() || ""; } }
+  catch(e) { INBOX.err = e.message; INBOX.at = Date.now(); } finally { INBOX.busy = false; } }
+async function inboxContacts(){ if (INBOX.contacts && Date.now() - INBOX.cAt < 120000) return INBOX.contacts; try { INBOX.contacts = await restApi("rpc/inbox_contacts", {method:"POST", body:"{}"}) || []; INBOX.cAt = Date.now(); } catch(e) { INBOX.contacts = INBOX.contacts || []; toast("Couldn't load people: "+e.message); } return INBOX.contacts; }
+setInterval(() => { if (AUTH && document.visibilityState === "visible") inboxLoad(false); }, 60000);
+function msgBtn(){ if (FOLLOW || !LIVE_NET) return ""; if (NET_ON()) inboxLoad(false); const n = AUTH ? inboxUnread() : 0;
+  return '<button class="msgBtn" data-act="goInbox" aria-label="Messages'+(n ? ', '+n+' unread' : '')+'" title="Messages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4V6a1 1 0 0 1 1-1z"/></svg><i>'+(n || "")+'</i></button>'; }
+function msgWhen(t){ const d = new Date(t), now = new Date(); return d.toDateString() === now.toDateString() ? d.toLocaleTimeString([], {hour:"numeric", minute:"2-digit"}) : d.toLocaleDateString([], {month:"short", day:"numeric"}); }
+function msgRow(m){ const unread = m.box === "in" && !m.read_at, to = (m.recipients||[]).filter(r => r.kind === "to").map(r => r.name).join(", ");
+  return '<button class="mRow'+(unread?' unread':'')+(m.urgent?' urgent':'')+'" data-act="msgOpen" data-id="'+esc(m.id)+'"><span class="mDot"></span><div class="grow" style="min-width:0"><div class="row" style="gap:6px"><b class="grow mWho">'+esc(m.box === "sent" ? 'To: '+(to || 'others') : m.sender_name || 'Someone')+'</b><span class="muted small">'+msgWhen(m.created_at)+'</span></div>'+
+    '<div class="mSub">'+(m.urgent ? '<span class="pill l">Urgent</span> ' : '')+esc(m.subject || '(no subject)')+'</div><div class="muted small mSnip">'+esc(String(m.body||"").slice(0,120))+'</div></div></button>'; }
+function vInbox(){
+  if (!NET_ON()) return '<div class="card"><h2 style="font-size:20px">💬 Messages</h2><p class="muted">'+(LIVE_NET ? 'Sign in to send and read messages with the coach, parents, athletes and trainers you are connected with.' : 'Messages work in the AL Sports Media app and on the website when you are signed in.')+'</p>'+(LIVE_NET ? '<button class="btn red sm" data-act="signIn">Sign in</button>' : '')+'</div>';
+  inboxLoad(false); const f = INBOX.filter, L = (INBOX.list||[]).filter(m => f === "sent" ? m.box === "sent" : m.box === "in" && (f === "all" || (f === "unread" && !m.read_at) || (f === "urgent" && m.urgent)));
+  const sorted = f === "sent" ? L : L.slice().sort((a,b) => ((b.urgent && !b.read_at) - (a.urgent && !a.read_at)) || String(b.created_at).localeCompare(String(a.created_at))), n = inboxUnread();
+  let h = '<div class="card"><div class="row" style="gap:8px"><div class="grow"><h2 style="font-size:20px">💬 Messages</h2><div class="muted small">'+(n ? n+' unread' : 'All caught up')+'</div></div><button class="btn sm ghost" data-act="msgReload" aria-label="Refresh">↻</button></div><div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn red sm" data-act="msgNew">✏️ New message</button>'+(n ? '<button class="btn sm" data-act="msgAllRead">Mark all read</button>' : '')+'</div>'+
+    '<div class="seg" style="margin-top:10px">'+[["all","Inbox"],["unread","Unread"+(n?' ('+n+')':'')],["urgent","Urgent"],["sent","Sent"]].map(([k,l]) => '<button class="'+(f===k?'on':'')+'" data-act="msgFilter" data-v="'+k+'">'+l+'</button>').join("")+'</div></div>';
+  if (INBOX.err) h += '<div class="banner warn">'+esc(INBOX.err)+'</div>';
+  h += sorted.length ? '<div class="card mList">'+sorted.map(msgRow).join("")+'</div>' : '<div class="card muted small" style="text-align:center">'+(INBOX.at ? (f === "sent" ? 'Nothing sent yet.' : 'No messages here.') : 'Loading…')+'</div>';
+  return h;
+}
+function msgOpenModal(m){ const rec = m.recipients||[], line = (k, lab) => { const L = rec.filter(r => r.kind === k); return L.length ? '<div class="small"><span class="muted">'+lab+':</span> '+L.map(r => esc(r.name)+(r.rule ? ' <span class="muted">(parent, copied for safety)</span>' : '')+(m.box === "sent" && r.read ? ' ✓' : '')).join(", ")+'</div>' : ''; };
+  modal('<div class="row" style="gap:8px;align-items:flex-start"><h3 class="grow" style="margin:0">'+(m.urgent ? '<span class="pill l">Urgent</span> ' : '')+esc(m.subject || '(no subject)')+'</h3></div>'+
+    '<div class="small" style="margin-top:8px"><span class="muted">From:</span> <b>'+esc(m.box === "sent" ? 'You' : m.sender_name || 'Someone')+'</b> · <span class="muted">'+new Date(m.created_at).toLocaleString([], {weekday:"short", month:"short", day:"numeric", hour:"numeric", minute:"2-digit"})+'</span></div>'+
+    line("to","To")+line("cc","CC")+line("bcc","BCC")+(m.box === "in" && m.my_kind === "bcc" ? '<div class="muted small">You were BCC\'d: the others can\'t see you got this.</div>' : '')+
+    '<div class="mBody">'+esc(m.body)+'</div>'+
+    '<div class="sheetBtns" style="flex-wrap:wrap">'+(m.box === "in" ? '<button class="btn" data-act="msgReply" data-id="'+esc(m.id)+'">↩︎ Reply</button>'+(rec.filter(r => r.kind !== "bcc").length > 1 ? '<button class="btn" data-act="msgReply" data-id="'+esc(m.id)+'" data-all="1">↩︎ Reply all</button>' : '')+'<button class="btn" data-act="msgUnread" data-id="'+esc(m.id)+'">Mark unread</button>' : '')+
+    '<button class="btn ghost" data-act="msgDel" data-id="'+esc(m.id)+'" style="color:var(--red2)">Delete</button><button class="btn red" data-act="close">Close</button></div>'); }
+let MSGC = null; // compose state
+function msgComposeModal(){ const c = MSGC, P = INBOX.contacts || [], nm = id => { const x = P.find(y => y.user_id === id); return x ? (x.name || (x.email||"").split("@")[0]) : "Someone"; };
+  const field = (k, lab) => '<div class="mFld"><span class="mLab">'+lab+'</span><div class="mChips">'+c[k].map(id => '<span class="mChip">'+esc(nm(id))+'<button data-act="msgRm" data-k="'+k+'" data-v="'+esc(id)+'" aria-label="Remove">×</button></span>').join("")+
+    '<select class="mAdd" data-k="'+k+'"><option value="">＋ Add</option>'+P.filter(x => !c.to.includes(x.user_id) && !c.cc.includes(x.user_id) && !c.bcc.includes(x.user_id)).map(x => '<option value="'+esc(x.user_id)+'">'+esc((x.name || (x.email||"").split("@")[0])+' · '+(x.roles||""))+'</option>').join("")+'</select></div></div>';
+  modal('<h3>New message</h3>'+(P.length ? '' : '<p class="muted small">You can message people you share a player with. Connect with a coach, parent, athlete or trainer from 👥 People first.</p>')+
+    field("to","To")+(c.showCc ? field("cc","CC")+field("bcc","BCC") : '<button class="btn sm ghost" data-act="msgCc" style="margin:2px 0 6px">＋ CC / BCC</button>')+
+    '<label class="fld"><span>Subject</span><input id="mSubj" maxlength="200" value="'+esc(c.subject||"")+'" placeholder="What is this about?"></label>'+
+    '<label class="fld"><span>Message</span><textarea id="mBodyIn" rows="5" maxlength="5000" placeholder="Write your message">'+esc(c.body||"")+'</textarea></label>'+
+    '<label class="mUrg"><input type="checkbox" id="mUrgent"'+(c.urgent?' checked':'')+'> <span><b>Mark as urgent</b> <span class="muted small">Shows first, with a red Urgent tag</span></span></label>'+
+    '<p class="muted small" style="margin:6px 0 0">For athletes under 18, their connected parents are copied in automatically, and BCC isn\'t used.</p>'+
+    '<div class="sheetBtns"><button class="btn" data-act="close">Cancel</button><button class="btn red" data-act="msgSend">Send</button></div>'); }
+function msgSaveDraft(){ if (!MSGC) return; const g = id => ($("#"+id)||{}); MSGC.subject = g("mSubj").value ?? MSGC.subject; MSGC.body = g("mBodyIn").value ?? MSGC.body; MSGC.urgent = !!g("mUrgent").checked; }
+document.addEventListener("change", e => { const el = e.target; if (!el.classList || !el.classList.contains("mAdd") || !MSGC || !el.value) return; msgSaveDraft(); MSGC[el.dataset.k].push(el.value); msgComposeModal(); });
+function wMessages(){ if (!NET_ON()) return ''; inboxLoad(false); const L = (INBOX.list||[]).filter(m => m.box === "in");
+  const urgent = L.filter(m => m.urgent && !m.read_at).sort((a,b) => String(b.created_at).localeCompare(String(a.created_at)));
+  const recent = L.filter(m => !urgent.includes(m)).sort((a,b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0,3), n = inboxUnread();
+  return '<div class="sect"><h2>Messages'+(n ? ' <span class="pill l">'+n+' unread</span>' : '')+'</h2><button class="btn sm ghost" data-act="goInbox">Open inbox</button></div>'+
+    ((urgent.length || recent.length) ? '<div class="card mList">'+urgent.concat(recent).map(msgRow).join("")+'</div>' : '<div class="card muted small">'+(INBOX.at ? 'No messages yet. <button class="btn sm" data-act="msgNew">✏️ New message</button>' : 'Loading…')+'</div>'); }
 function acctBtn(){
   if (FOLLOW) return "";
   if (AUTH) return '<button class="acctBtn in" data-act="acctMenu" aria-label="Your account"><span class="av">'+esc((acctName()||"?")[0].toUpperCase())+'</span></button>';
@@ -1679,7 +1795,7 @@ function acctMenuItems(item){ // shared by both Game Menus
 }
 function renderChrome(){
   const c = cur(), isRoot = stack.length===1;
-  const titles = {home:"", teams:"Teams", settings:"Settings", orgs:"Organizations", plans:"Plans & Pricing", admin:"Super account", goals:"Goals", plan:"Plan", connect:"People", chat:"Chat"};
+  const titles = {inbox:"Messages", home:"", teams:"Teams", settings:"Settings", orgs:"Organizations", plans:"Plans & Pricing", admin:"Super account", goals:"Goals", plan:"Plan", connect:"People", chat:"Chat"};
   let title = titles[c.v] ?? "";
   if (c.v==="org"){ const o=S.orgs[c.id]; title = o? o.name : "Organization"; }
   if (c.v==="team"){ const t=S.teams[c.id]; title = t? t.name : "Team"; }
@@ -1691,8 +1807,8 @@ function renderChrome(){
     (isRoot ? '<div class="brand"><div class="badge"><img src="'+esc(brand().logo)+'" alt="'+esc(brand().title)+'"></div>'+(c.v==="home"?'<div><div class="disp" style="font-size:18px;line-height:1;text-transform:uppercase">'+esc(brand().title)+'</div><div class="muted small">'+esc(brand().sub)+'</div></div>':'')+'</div>'
             : '<button class="iconbtn" data-act="back" aria-label="Back">'+I.back+'</button>') +
     '<div class="ttl">'+esc(c.v==="home"?"":title)+'</div>' +
-    (viewOnly ? acctBtn()+'<div class="deskNav"><button class="'+(c.v==="box"?"on":"")+'" data-act="homeBox">Box Scores</button><button class="'+(c.v==="vplayers"||c.v==="player"?"on":"")+'" data-act="viewPlayers">Players</button></div>' :
-    acctBtn()+'<div class="deskNav">'+nav.map(([v,l])=>v==="settings" ? (canEdit()?'<button class="btn red sm navNew" data-act="newGame">'+I.plus+' New Game</button>':'')+'<button class="'+(c.v==="box"?"on":"")+'" data-act="homeBox">Box Scores</button><button data-act="homeMenu">Game Menu</button><button class="'+(stack[0].v===v&&c.v!=="box"?"on":"")+'" data-act="root" data-v="'+v+'">'+l+'</button>' : '<button class="'+(stack[0].v===v&&c.v!=="box"?"on":"")+'" data-act="root" data-v="'+v+'">'+l+'</button>').join("")+
+    (viewOnly ? msgBtn()+acctBtn()+'<div class="deskNav"><button class="'+(c.v==="box"?"on":"")+'" data-act="homeBox">Box Scores</button><button class="'+(c.v==="vplayers"||c.v==="player"?"on":"")+'" data-act="viewPlayers">Players</button></div>' :
+    msgBtn()+acctBtn()+'<div class="deskNav">'+nav.map(([v,l])=>v==="settings" ? (canEdit()?'<button class="btn red sm navNew" data-act="newGame">'+I.plus+' New Game</button>':'')+'<button class="'+(c.v==="box"?"on":"")+'" data-act="homeBox">Box Scores</button><button data-act="homeMenu">Game Menu</button><button class="'+(stack[0].v===v&&c.v!=="box"?"on":"")+'" data-act="root" data-v="'+v+'">'+l+'</button>' : '<button class="'+(stack[0].v===v&&c.v!=="box"?"on":"")+'" data-act="root" data-v="'+v+'">'+l+'</button>').join("")+
     '</div>');
   if (viewOnly) { $("#tabs").innerHTML = '<button class="'+(c.v==="box"?"on":"")+'" data-act="homeBox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10M15 10v10"/></svg>Box Scores</button>'+
     '<button class="'+(c.v==="vplayers"||c.v==="player"?"on":"")+'" data-act="viewPlayers">'+I.team+'Players</button>'; return; }
@@ -1779,7 +1895,7 @@ function vHome(){
   h += '<div class="sect"><h2>Recent Games</h2></div>';
   h += recent.length ? '<div class="card list" style="padding:4px 12px">'+recent.map(g=>gameRow(g,true)).join("")+'</div>' : '<div class="card empty">Finished games will show up here.</div>';
   h += '<div class="sect"><h2>Teams, tournaments &amp; organizations</h2></div>'+webCard("Sign in on the web");
-  h += '<div class="foot">'+esc(brand().title)+' · '+esc(brand().sub)+' · <a href="'+WEB_URL+'" target="_blank" rel="noopener" style="color:inherit">alsportsmedia.com</a></div>';
+  h += '<div class="foot">'+esc(brand().title)+' · '+esc(brand().sub)+' · <a href="'+WEB_URL+'" target="_blank" rel="noopener" style="color:inherit">alsportsmedia.com</a> · Version '+APP_VERSION+'</div>';
   return h;
 }
 function teamCard(id, t){
@@ -3797,7 +3913,7 @@ function vSettings(){
   (downloads?'<button class="btn sm" data-act="backup">'+I.dl+' Download backup</button>':'<button class="btn sm" data-act="backupCopy">'+I.copy+' Copy backup</button>')+
   (canEdit()?'<button class="btn sm" data-act="restore">Restore from file</button>':'')+'</div></div>'+
   '<div class="sect"><h2>Tip</h2></div><div class="card small muted">On a phone, use “Add to Home Screen” to launch this page like an app, or get the AL Sports Media app from the App Store. Share a 📡 Live code so family members can follow stats.</div>'+
-  '<div class="foot">© '+new Date().getFullYear()+' AL Sports Media</div>';
+  '<div class="foot">© '+new Date().getFullYear()+' AL Sports Media · Version '+APP_VERSION+'</div>';
 }
 
 /* ---------- forms ---------- */
@@ -4013,7 +4129,7 @@ function render(fromSnap){
   if (c.v!=="live") { lineupOpen = false; livePage = "track"; benchMore = false; oppMore = false; stopTick(); if (dict && voiceState !== "idle") dict.stop().catch(()=>{}); }
   renderChrome();
   if (viewOnly && !(c.v==='box'||c.v==='player'||c.v==='vplayers')) { stack[stack.length-1] = viewGuard(c); return render(fromSnap); }
-  const V = {orgs:vOrgs, org:vOrg, plans:vPlans, admin:vAdmin, goals:vGoals, plan:vPlan, connect:vConnect, chat:vChat, home:vHome, teams:vTeams, team:vTeam, live:vLive, box:vBox, settings:vSettings, player:vPlayer, upload:vUpload, vplayers:vPlayers}[c.v] || vHome;
+  const V = {inbox:vInbox, orgs:vOrgs, org:vOrg, plans:vPlans, admin:vAdmin, goals:vGoals, plan:vPlan, connect:vConnect, chat:vChat, home:vHome, teams:vTeams, team:vTeam, live:vLive, box:vBox, settings:vSettings, player:vPlayer, upload:vUpload, vplayers:vPlayers}[c.v] || vHome;
   syncHash(c);
   $("#view").innerHTML = (FOLLOW ? '<div class="viewBanner followBanner"><span>📡 Following <b>'+esc(FOLLOW.name)+'</b> · '+esc(FOLLOW.code)+' · live</span><button class="btn sm" data-act="exitFollow">Exit</button></div>' : viewOnly ? '<div class="viewBanner">👁 View only · box scores and player stats</div>' : '') + V(c);
   const sep = $("#shotEditPick"); if (sep) { sep.addEventListener("click", shotEditClick); if (sep.scrollIntoView) sep.scrollIntoView({block:"nearest"}); }
@@ -4138,17 +4254,33 @@ document.addEventListener("click", async ev => {
     case "goalNew": { if (!myPlayers().length && !d.o) { toast("Add a player to your dashboard first"); connectModal(); break; } goalModal(null, d.o ? {o:d.o, t:d.t, p:d.p} : null); break; }
     case "goalEdit": { const g = goalsAll().find(x => x.id === d.id); if (g) goalModal(g); break; }
     case "gKind": case "gTerm": { el.parentNode.querySelectorAll("button").forEach(b => b.classList.toggle("on", b === el)); $(a === "gKind" ? "#gKindV" : "#gTermV").value = d.v;
+      if (a === "gKind" && !$("#gId").value && $("#gTpl")) $("#gTpl").value = d.v === "stat" ? (STAT_TPL[$("#gStat").value] || "") : "";
       if (a === "gKind") { $("#gStatBox").style.display = d.v === "stat" ? "" : "none"; $("#gTitle").placeholder = d.v === "stat" ? "Leave empty to name it from the stat" : "e.g. Make 100 free throws a day"; }
       else { const due = $("#gDue"); if (due) due.value = dISO(new Date(Date.now() + (d.v === "long" ? 120 : 28)*864e5)); } break; }
     case "gDay": el.classList.toggle("on"); break;
+    case "gCuPart": el.classList.toggle("on"); break;
+    case "gCuType": { el.parentNode.querySelectorAll("button").forEach(b => b.classList.toggle("on", b === el)); $("#gCuTypeV").value = d.v; $("#gCuParts").style.display = d.v === "log" ? "none" : ""; $("#gCuUnitBox").style.display = d.v === "log" ? "" : "none"; break; }
+    case "gLog": { const g = goalsAll().find(x => x.id === d.id); if (g) gLogModal(g); break; }
+    case "gLogAdd": { const g = goalsAll().find(x => x.id === d.id); if (!g || !g.stat_def) break; const v = parseFloat(($("#glV")||{}).value), dt = ($("#glD")||{}).value || today(); if (!isFinite(v)) { toast("Enter a number"); break; } if (dt > today()) { toast("You can log today or earlier days only"); break; }
+      const def = {...g.stat_def, entries:(g.stat_def.entries||[]).concat([{d:dt, v}])}; try { await goalSave({...g, stat_def:def}); toast("Logged"); render(); gLogModal(goalsAll().find(x => x.id === d.id)); } catch(e) { toast(e.message); } break; }
+    case "gLogDel": { const g = goalsAll().find(x => x.id === d.id); if (!g || !g.stat_def) break; const E = (g.stat_def.entries||[]).slice(), i = E.findIndex(e => e.d === d.d && String(e.v) === d.v); if (i < 0) break; E.splice(i, 1);
+      try { await goalSave({...g, stat_def:{...g.stat_def, entries:E}}); render(); gLogModal(goalsAll().find(x => x.id === d.id)); } catch(e) { toast(e.message); } break; }
     case "goalSave": { const id = $("#gId").value, old = id ? goalsAll().find(x => x.id === id) : null, ref = (($("#gWho")||{}).value || $("#gRef").value).split("|");
-      const kind = $("#gKindV").value, stat = $("#gStat").value, target = $("#gTarget").value, due = $("#gDue").value, start = $("#gStart").value || today();
+      const kind = $("#gKindV").value, target = $("#gTarget").value, due = $("#gDue").value, start = $("#gStart").value || today(); let stat = $("#gStat").value, sdef = null;
+      if (kind === "stat" && stat === "__new") { const nm = ($("#gCuName").value||"").trim(), ty = $("#gCuTypeV").value, parts = [...document.querySelectorAll("#gCuParts .chk.on")].map(b => b.dataset.v);
+        if (!nm) { toast("Name the custom stat"); break; } if (ty !== "log" && !parts.length) { toast("Pick the game stats to add up"); break; }
+        const W = nm.replace(/[^A-Za-z0-9 ]/g,"").trim().split(/\s+/).filter(Boolean); sdef = {id:Math.random().toString(36).slice(2,9), name:nm, abbr:(W.length > 1 ? W.map(w => w[0]).join("") : (W[0]||nm)).toUpperCase().slice(0,5), type:ty, lower:!!$("#gCuLower").checked};
+        if (ty === "log") sdef.unit = ($("#gCuUnit").value||"").trim(); else sdef.parts = parts;
+        if ($("#gCuSave").checked) { const oc = ostCfg(); oc.custom = oc.custom.concat([{id:sdef.id, name:sdef.name, abbr:sdef.abbr, type:sdef.type, parts:sdef.parts, unit:sdef.unit}]); ostSave(oc); }
+        stat = "c:"+sdef.id; sdef.entries = []; }
+      else if (kind === "stat" && stat.startsWith("c:")) { const id = stat.slice(2), mine = ostCfg().custom.find(x => x.id === id), prev = old && old.stat_def && old.stat_def.id === id ? old.stat_def : null;
+        sdef = mine ? {id, name:mine.name, abbr:mine.abbr, type:mine.type, parts:mine.parts, unit:mine.unit, lower: prev ? !!prev.lower : false, entries: prev ? (prev.entries||[]) : []} : prev; if (!sdef) { toast("Pick a stat"); break; } }
       if (!due) { toast("Pick a deadline"); break; } if (due < start) { toast("The deadline is before the start"); break; }
       if (kind === "stat" && (target === "" || isNaN(+target))) { toast("Enter a target for the stat"); break; }
-      let title = $("#gTitle").value.trim(); if (!title) { if (kind === "stat") title = target+(STAT_GOALS[stat][1])+" "+STAT_GOALS[stat][0].replace(/ \(.*\)/,"").replace(" per game"," a game").toLowerCase(); else { toast("Describe the goal"); break; } }
-      const g = {...(old||{}), owner_uid:ref[0], tid:ref[1], pid:ref[2], title, kind, term:$("#gTermV").value, stat: kind === "stat" ? stat : null, target: kind === "stat" ? +target : null, start_date:start, due_date:due, status:(old && old.status) || "active"};
+      let title = $("#gTitle").value.trim(); if (!title) { if (kind === "stat" && sdef) title = target+(sdef.unit ? " "+sdef.unit : "")+" "+sdef.name.toLowerCase()+(sdef.type === "log" ? "" : " a game"); else if (kind === "stat") title = target+(STAT_GOALS[stat][1])+" "+STAT_GOALS[stat][0].replace(/ \(.*\)/,"").replace(" per game"," a game").toLowerCase(); else { toast("Describe the goal"); break; } }
+      const g = {...(old||{}), owner_uid:ref[0], tid:ref[1], pid:ref[2], title, kind, term:$("#gTermV").value, stat: kind === "stat" ? stat : null, stat_def: kind === "stat" ? sdef : null, target: kind === "stat" ? +target : null, start_date:start, due_date:due, status:(old && old.status) || "active"};
       if (!old) { g.creator_role = myRoleFor(ref[0], ref[1], ref[2]) || "coach"; g.creator_name = AUTH ? acctName() : ""; if (NET_ON()) g.created_by = AUTH.uid;
-        if (kind === "stat") { const {tot} = playerTotals(ref[0], ref[1], ref[2]); g.baseline = tot.gp ? statVal(tot, stat) : null; } }
+        if (kind === "stat") { if (sdef) { const ci = goalStatInfo(g); g.baseline = ci ? ci.cur : null; } else { const {tot} = playerTotals(ref[0], ref[1], ref[2]); g.baseline = tot.gp ? statVal(tot, stat) : null; } } }
       const tpl = $("#gTpl").value; if (tpl) { const days = [...document.querySelectorAll("#gDays .chk.on")].map(b => +b.dataset.v); g.template = tpl; g.plan = buildPlan({template:tpl, start, due, days, from:$("#gFrom").value, to:$("#gTo").value, title}); }
       else if (!old) g.plan = [{id:goalUid()+"m", d:due, text:"🎯 Goal day: "+title, milestone:true, done:false}];
       else { g.plan = (old.plan||[]).map(x => x.milestone && x.d === old.due_date ? {...x, d:due, text:"🎯 Goal day: "+title} : x); if (!g.plan.some(x => x.milestone)) g.plan.push({id:goalUid()+"m", d:due, text:"🎯 Goal day: "+title, milestone:true, done:false}); }
@@ -4158,7 +4290,35 @@ document.addEventListener("click", async ev => {
     case "goalDel": { if (!confirm("Delete this goal and its plan?")) break; try { await goalDelete(d.id); toast("Deleted"); render(); } catch(e) { toast(e.message); } break; }
     case "planMon": { const [y,m] = (PLANMON || today().slice(0,7)).split("-").map(Number); const nd = new Date(y, m-1 + (+d.v), 1); PLANMON = nd.getFullYear()+"-"+String(nd.getMonth()+1).padStart(2,"0"); render(); break; }
     case "planDay": dayModal(d.v); break;
+    case "goInbox": if (!AUTH && LIVE_NET) { signInModal(null, null, false); break; } closeModal(); go("inbox", {}); inboxLoad(true); break;
+    case "msgFilter": INBOX.filter = d.v; render(); break;
+    case "msgReload": INBOX.at = 0; await inboxLoad(true); render(); break;
+    case "msgOpen": { const m = (INBOX.list||[]).find(x => x.id === d.id); if (!m) break; msgOpenModal(m);
+      if (m.box === "in" && !m.read_at) { m.read_at = new Date().toISOString(); try { await restApi("rpc/inbox_mark", {method:"POST", body:JSON.stringify({p_id:m.id, p_read:true})}); } catch(e) {} const b = $(".msgBtn i"); if (b) b.textContent = inboxUnread() || ""; } break; }
+    case "msgUnread": { const m = (INBOX.list||[]).find(x => x.id === d.id); if (!m) break; m.read_at = null; closeModal(); render(); try { await restApi("rpc/inbox_mark", {method:"POST", body:JSON.stringify({p_id:m.id, p_read:false})}); } catch(e) { toast(e.message); } break; }
+    case "msgAllRead": { (INBOX.list||[]).forEach(m => { if (m.box === "in" && !m.read_at) m.read_at = new Date().toISOString(); }); render(); try { await restApi("rpc/inbox_mark_all", {method:"POST", body:"{}"}); toast("All marked as read"); } catch(e) { toast(e.message); } break; }
+    case "msgDel": { if (!confirm("Delete this message from your messages? Other people keep their copy.")) break; INBOX.list = (INBOX.list||[]).filter(x => x.id !== d.id); closeModal(); render(); try { await restApi("rpc/inbox_delete", {method:"POST", body:JSON.stringify({p_id:d.id})}); } catch(e) { toast(e.message); } break; }
+    case "msgNew": case "msgReply": { if (!NET_ON()) { if (LIVE_NET) signInModal(null, null, false); break; } closeModal(); await inboxContacts();
+      MSGC = {to:[], cc:[], bcc:[], subject:"", body:"", urgent:false, showCc:false};
+      if (a === "msgReply") { const m = (INBOX.list||[]).find(x => x.id === d.id); if (m) { const ok = new Set((INBOX.contacts||[]).map(x => x.user_id)); if (ok.has(m.sender)) MSGC.to.push(m.sender);
+        if (d.all) (m.recipients||[]).filter(r => r.kind !== "bcc" && r.id !== (AUTH||{}).uid && ok.has(r.id) && !MSGC.to.includes(r.id)).forEach(r => { MSGC.cc.push(r.id); MSGC.showCc = true; });
+        MSGC.subject = /^re:/i.test(m.subject||"") ? m.subject : "Re: "+(m.subject||""); } }
+      msgComposeModal(); break; }
+    case "msgRm": if (MSGC) { msgSaveDraft(); MSGC[d.k] = MSGC[d.k].filter(x => x !== d.v); msgComposeModal(); } break;
+    case "msgCc": if (MSGC) { msgSaveDraft(); MSGC.showCc = true; msgComposeModal(); } break;
+    case "msgSend": if (MSGC) { msgSaveDraft(); const c = MSGC; if (!c.to.length && !c.cc.length && !c.bcc.length) { toast("Add at least one person"); break; } if (!String(c.body||"").trim()) { toast("Write a message"); break; } el.disabled = true;
+      try { const r = await restApi("rpc/inbox_send", {method:"POST", body:JSON.stringify({p_subject:c.subject||"", p_body:c.body, p_urgent:!!c.urgent, p_to:c.to, p_cc:c.cc, p_bcc:c.bcc, p_name:acctName()})}); MSGC = null; closeModal(); toast("Sent"+(r && r.parents_added ? " · parents copied in" : "")); await inboxLoad(true); render(); }
+      catch(e) { el.disabled = false; toast("Couldn't send: "+e.message); } } break;
     case "taskOpen": closeModal(); taskModal(d.g, d.t); break;
+    case "rpDay": el.classList.toggle("on"); rpPreview(); break;
+    case "rpAdd": { const g = goalsAll().find(y => y.id === d.g), x = g && (g.plan||[]).find(y => y.id === d.t); if (!x) break; const o = rpRead(); if (!o.from || !o.to || o.to < o.from) { toast("Pick a start and end date"); break; }
+      const L = rpDates(g, x, o); if (!L.length) { toast("No new days match these settings"); break; }
+      const copies = L.map(ds => ({id:goalUid(), d:ds, text:x.text, n:x.n, done:false, pct:0, rep:x.id}));
+      const plan = (g.plan||[]).concat(copies).sort((a,b) => a.d.localeCompare(b.d) || (a.milestone?1:0) - (b.milestone?1:0)); el.disabled = true;
+      try { await goalSave({...g, plan}); toast("Added "+copies.length+" cop"+(copies.length===1?"y":"ies")); TMSG.rpOpen = true; taskModal(d.g, d.t); } catch(e) { el.disabled = false; toast("Couldn't save: "+e.message); } break; }
+    case "rpDel": { const g = goalsAll().find(y => y.id === d.g); if (!g) break; const gone = (g.plan||[]).filter(y => y.rep === d.t && taskPct(y) === 0 && y.d > today()).length;
+      if (!gone || !confirm("Remove "+gone+" upcoming cop"+(gone===1?"y":"ies")+" of this task that haven't been started?")) break;
+      try { await goalSave({...g, plan:(g.plan||[]).filter(y => !(y.rep === d.t && taskPct(y) === 0 && y.d > today()))}); toast("Removed "+gone); TMSG.rpOpen = true; taskModal(d.g, d.t); } catch(e) { toast(e.message); } break; }
     case "tnSave": { const v = (($("#tnIn")||{}).value||"").trim(); tnSet(d.g, d.t, v); toast(v ? "Note saved, only you can see it" : "Note removed"); break; }
     case "tmClose": { TMSG.key = null; clearInterval(TMSG.timer); closeModal(); render(); break; }
     case "tmSend": { const inp = $("#tmIn"), body = ((inp||{}).value||"").trim(); if (!body || !TMSG.key) break; const [gid, tid] = TMSG.key.split("|"); inp.value = ""; el.disabled = true;
