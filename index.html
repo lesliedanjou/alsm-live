@@ -418,6 +418,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opa
 .chatIn{position:sticky;bottom:calc(var(--safe-b,0px) + 70px);background:var(--bg,#0e0e11);padding:8px 0}
 .buyRow{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line,#2a2a30)}
 .acctCard .av{width:40px;height:40px;flex:none}
+.ttoJump{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 6px}.ttoJump button{flex:1;min-width:110px;text-align:center;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:rgba(20,20,24,.7);color:inherit;text-decoration:none;font-weight:700;font-size:13px}.ttoJump button b{color:var(--red2);margin-left:4px}.ttoJump button:hover{border-color:var(--red)}[id^="tto-"],[id^="act-"]{scroll-margin-top:70px}.aGoal{margin-bottom:10px}.aGoal .aWho{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin:0 4px 4px}.aGoal .aWho .link{font-weight:800;color:#fff}.aGoal .gCard{margin-bottom:0}
 .webCard{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit;border-color:#3a2a2b}
 .webCard .av{width:44px;height:44px;flex:none}
 .webGo{flex:none;background:var(--red);color:#fff;font-weight:700;font-size:13px;border-radius:10px;padding:8px 12px;white-space:nowrap}
@@ -738,6 +739,7 @@ const I = {
   share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12v7a2 2 0 002 2h12a2 2 0 002-2v-7M16 6l-4-4-4 4M12 2v14"/></svg>',
   copy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 01-1-1V4a1 1 0 011-1h10a1 1 0 011 1v1"/></svg>',
   up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21V9M7 14l5-5 5 5M4 3h16"/></svg>',
+  act:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>',
   org:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6M3 21h18"/></svg>',
   dl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>',
   swap:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>'
@@ -1011,7 +1013,7 @@ let LWS_STOP = null;
 function liveDisconnect(){ if (LWS_STOP) LWS_STOP(); clearTimeout(LWS_T); clearInterval(LPOLL); try { LWS && LWS.close(); } catch(e) {} LWS = null; LWS_STOP = null; }
 
 /* ---------- accounts: optional sign-in, cloud copy of your data ---------- */
-const APP_VERSION = "2.1";
+const APP_VERSION = "2.2.26";
 const AUTH_KEY = "alsm-auth", SYNC_COLLS = ["teams","games","orgs","settings"];
 let AUTH = null; try { AUTH = JSON.parse(localStorage.getItem(AUTH_KEY) || "null"); } catch(e) {}
 function authSave(){ try { AUTH ? localStorage.setItem(AUTH_KEY, JSON.stringify(AUTH)) : localStorage.removeItem(AUTH_KEY); } catch(e) {} }
@@ -1756,7 +1758,7 @@ function viewGuard(st){ // view-only links: box scores and player stats, nothing
   const id = latestGameId(); return id ? {v:"box", id} : {v:"vplayers"};
 }
 function go(v, params={}, replace=false){ const st = viewGuard({v,...params}); if (replace) stack[stack.length-1] = st; else stack.push(st); window.scrollTo(0,0); render(); }
-function root(v){ stack = [viewGuard({v})]; window.scrollTo(0,0); render(); }
+function root(v){ if (v === "orgs") v = "teams"; stack = [viewGuard({v})]; window.scrollTo(0,0); render(); }
 function back(){ if (stack.length>1) stack.pop(); else stack=[{v:"home"}]; render(); }
 
 /* ---------- UI bits ---------- */
@@ -1852,14 +1854,14 @@ function acctMenuItems(item){ // shared by both Game Menus
 }
 function renderChrome(){
   const c = cur(), isRoot = stack.length===1;
-  const titles = {inbox:"Messages", home:"", teams:"Teams", settings:"Settings", orgs:"Organizations", plans:"Plans & Pricing", admin:"Super account", goals:"Goals", plan:"Plan", connect:"People", chat:"Chat"};
+  const titles = {action:"Action", inbox:"Messages", home:"", teams:"TTO", settings:"Settings", orgs:"Organizations", plans:"Plans & Pricing", admin:"Super account", goals:"Goals", plan:"Plan", connect:"People", chat:"Chat"};
   let title = titles[c.v] ?? "";
   if (c.v==="org"){ const o=S.orgs[c.id]; title = o? o.name : "Organization"; }
   if (c.v==="team"){ const t=S.teams[c.id]; title = t? t.name : "Team"; }
   if (c.v==="upload") title = "Upload Stats";
   if (c.v==="player"){ const t=S.teams[c.tid], p=t&&(t.players||[]).find(x=>x.id===c.pid); title = p? "#"+p.num+(pShort(p)?" "+pShort(p):"") : "Player"; }
   if (c.v==="box" && c.all) title = "All games"; else if (c.v==="live"||c.v==="box"){ const g=S.games[c.id]; title = g? (c.v==="live"?"Live: ":"")+"vs "+g.opp : "Game"; }
-  const nav = [["home","Home"],["orgs","Organizations"],["teams","Teams"],["settings","Settings"]];
+  const nav = [["home","Home"],["action","Action"],["teams","TTO"],["settings","Settings"]];
   $("#top").innerHTML =
     (isRoot ? '<div class="brand"><div class="badge"><img src="'+esc(brand().logo)+'" alt="'+esc(brand().title)+'"></div>'+(c.v==="home"?'<div><div class="disp" style="font-size:18px;line-height:1;text-transform:uppercase">'+esc(brand().title)+'</div><div class="muted small">'+esc(brand().sub)+'</div></div>':'')+'</div>'
             : '<button class="iconbtn" data-act="back" aria-label="Back">'+I.back+'</button>') +
@@ -1871,8 +1873,8 @@ function renderChrome(){
     '<button class="'+(c.v==="vplayers"||c.v==="player"?"on":"")+'" data-act="viewPlayers">'+I.team+'Players</button>'; return; }
   $("#tabs").innerHTML =
     '<button class="'+(stack[0].v==="home"?"on":"")+'" data-act="root" data-v="home">'+I.home+'Home</button>'+
-    '<button class="'+(stack[0].v==="orgs"?"on":"")+'" data-act="root" data-v="orgs">'+I.org+'Orgs</button>'+
-    '<button class="'+(stack[0].v==="teams"&&c.v!=="box"?"on":"")+'" data-act="root" data-v="teams">'+I.team+'Teams</button>'+
+    '<button class="'+(stack[0].v==="action"?"on":"")+'" data-act="root" data-v="action">'+I.act+'Action</button>'+
+    '<button class="'+((stack[0].v==="teams"||stack[0].v==="orgs")&&c.v!=="box"?"on":"")+'" data-act="root" data-v="teams">'+I.team+'TTO</button>'+
     (canEdit()?'<button data-act="newGame"><span class="plus">'+I.plus+'</span>New Game</button>':'')+
     '<button class="'+(c.v==="box"?"on":"")+'" data-act="homeBox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10M15 10v10"/></svg>Box Scores</button>'+
     '<button data-act="homeMenu"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>Game Menu</button>'+
@@ -1936,7 +1938,7 @@ function vHome(){
   let h = statusBanner() +
   '<section class="hero2"><div class="h2Row"><div class="h2Logo"><img src="'+esc(brand().logo)+'" alt="'+esc(brand().title)+' logo"></div><div class="grow" style="min-width:0">'+
   '<h1>'+esc(brand().title)+' <span>'+esc(brand().sub)+'</span></h1><p class="h2Tag">'+esc(brand().text)+'</p></div></div>'+
-  '<div class="qActs">'+(canEdit()?'<button class="qAct red" data-act="newGame"><b>'+I.plus+'</b><span>New Game</span></button>':'')+'<button class="qAct" data-act="root" data-v="teams"><b>'+I.team+'</b><span>Teams</span></button><button class="qAct" data-act="homeBox"><b>📋</b><span>Box Scores</span></button><button class="qAct" data-act="followOpen"><b>📡</b><span>Follow</span></button></div></section>'+(canManage()?'<div class="heroEdit"><button class="link" data-act="brandForm">✎ Change logo and text</button></div>':'');
+  '<div class="qActs">'+(canEdit()?'<button class="qAct red" data-act="newGame"><b>'+I.plus+'</b><span>New Game</span></button>':'')+'<button class="qAct" data-act="root" data-v="teams"><b>'+I.team+'</b><span>TTO</span></button><button class="qAct" data-act="homeBox"><b>📋</b><span>Box Scores</span></button><button class="qAct" data-act="followOpen"><b>📡</b><span>Follow</span></button></div></section>'+(canManage()?'<div class="heroEdit"><button class="link" data-act="brandForm">✎ Change logo and text</button></div>':'');
   h += dashboardHtml();
   if ((P.follows||[]).length) h += '<div class="followBar"><span class="muted small">Following:</span>'+(P.follows||[]).slice(0,4).map(f => '<button class="chk sm" data-act="followGo" data-v="'+esc(f.code)+'">📡 '+esc(f.name||f.code)+'</button>').join("")+'</div>';
   live.forEach(g => { const s=scoreOf(g); h += '<button class="resume" data-act="openGame" data-id="'+g.id+'"><span class="dot"></span><div class="grow"><div style="font-weight:700">Resume: '+esc(S.teams[g.teamId]?.name||"Team")+' vs '+esc(g.opp)+'</div><div class="muted small">Q'+(g.period||1)+' · '+s.us+'-'+s.them+'</div></div>'+I.chev+'</button>'; });
@@ -1951,7 +1953,7 @@ function vHome(){
       h += '<div class="chks ysChips">'+[...cnt.entries()].sort((a,b)=>b[0].localeCompare(a[0])).map(([k,n])=>'<span class="chk sm">'+esc(k)+' <span class="muted">'+n+'</span></span>').join("")+'</div>'; } }
   h += '<div class="sect"><h2>Recent Games</h2></div>';
   h += recent.length ? '<div class="card list" style="padding:4px 12px">'+recent.map(g=>gameRow(g,true)).join("")+'</div>' : '<div class="card empty">Finished games will show up here.</div>';
-  h += '<div class="sect"><h2>Teams, tournaments &amp; organizations</h2></div>'+webCard("Sign in on the web");
+  if (!AUTH) h += '<div class="sect"><h2>Your account</h2></div>'+webCard();
   h += '<div class="foot">'+esc(brand().title)+' · '+esc(brand().sub)+' · <a href="'+WEB_URL+'" target="_blank" rel="noopener" style="color:inherit">alsportsmedia.com</a> · Version '+APP_VERSION+'</div>';
   return h;
 }
@@ -1967,8 +1969,37 @@ function teamCard(id, t){
 }
 function vTeams(){
   const teams = Object.entries(S.teams).sort((a,b)=>(a[1].name||"").localeCompare(b[1].name||""));
-  let h = statusBanner()+'<div class="sect" style="margin-top:4px"><h2>Teams</h2>'+(canManage()?'<button class="btn red sm" data-act="newTeam">'+I.plus+' New Team</button>':'')+'</div>';
+  const all = Object.entries(S.orgs), tours = all.filter(([,o])=>o.type==="tournament"), orgs = all.filter(([,o])=>o.type!=="tournament");
+  let h = statusBanner()+'<div class="ttoJump"><button data-act="jump" data-v="tto-teams">Teams <b>'+teams.length+'</b></button><button data-act="jump" data-v="tto-tours">Tournaments <b>'+tours.length+'</b></button><button data-act="jump" data-v="tto-orgs">Organizations <b>'+orgs.length+'</b></button></div>';
+  h += '<div class="sect" id="tto-teams" style="margin-top:4px"><h2>Teams</h2>'+(canManage()?'<button class="btn red sm" data-act="newTeam">'+I.plus+' New Team</button>':'')+'</div>';
   h += teams.length ? '<div class="grid g2">'+teams.map(([id,t])=>teamCard(id,t)).join("")+'</div>' : '<div class="card empty"><div class="disp">No teams yet</div><p>Create your first team to get started.</p></div>';
+  h += '<div class="sect" id="tto-tours"><h2>Tournaments</h2>'+(canOrg()?'<button class="btn red sm" data-act="newOrg" data-type="tournament">'+I.plus+' New Tournament</button>':'')+'</div>';
+  h += tours.length ? '<div class="grid g2">'+tours.map(([id,o])=>orgCard(id,o)).join("")+'</div>' : '<div class="card muted small">No tournaments yet. A tournament links the teams playing in an event and shows all-tournament leaders.'+(canOrg()?'':' Switch to Owner or Admin in Settings to create one.')+'</div>';
+  h += '<div class="sect" id="tto-orgs"><h2>Organizations</h2>'+(canOrg()?'<button class="btn red sm" data-act="newOrg">'+I.plus+' New</button>':'')+'</div>';
+  if (!orgs.length) h += '<div class="card muted small">Add a school, club, league or district, then put teams under it. Admins see every team\'s stats and leaderboards in one place.'+(canOrg()?'<div class="chks" style="margin-top:8px">'+ORG_ORDER.filter(k=>k!=="tournament").map(k=>'<button class="chk sm" data-act="newOrg" data-type="'+k+'">+ '+ORGT[k].l+'</button>').join("")+'</div>':' Switch to Owner or Admin in Settings to create one.')+'</div>';
+  ORG_ORDER.filter(k=>k!=="tournament").forEach(type => { const list = orgs.filter(([,o])=>o.type===type); if (!list.length) return;
+    h += '<div class="muted small" style="margin:16px 4px 6px;font-weight:700;text-transform:uppercase">'+ORGT[type].l+'s</div><div class="grid g2">'+list.map(([id,o])=>orgCard(id,o)).join("")+'</div>'; });
+  h += '<div class="sect"><h2>On the web</h2></div>'+webCard();
+  return h;
+}
+/* ---------- Action: short-term goals, long-term goals, messages ---------- */
+function vAction(){
+  if (NET_ON()) { connLoad(false); goalsLoad(false); tmsgCounts(false); }
+  const ms = myPlayers(), mine = new Set(ms.map(m => pkey(m.o,m.t,m.p)));
+  const gs = goalsAll().filter(g => g.status !== "archived" && mine.has(pkey(g.owner_uid,g.tid,g.pid))).sort((a,b) => (a.status==="done")-(b.status==="done") || String(a.due_date||"9").localeCompare(String(b.due_date||"9")));
+  const who = g => { const i = playerInfo(g.owner_uid, g.tid, g.pid); return '<div class="aWho"><button class="link" data-act="goGoals" data-o="'+esc(g.owner_uid)+'" data-t="'+esc(g.tid)+'" data-p="'+esc(g.pid)+'">'+esc(i.name)+'</button> <span class="muted">· '+esc(i.teamName||"")+'</span></div>'; };
+  let h = statusBanner()+'<div class="ttoJump"><button data-act="jump" data-v="act-short">⚡ Short Term <b>'+gs.filter(g=>(g.term||"short")==="short"&&g.status!=="done").length+'</b></button><button data-act="jump" data-v="act-long">🏔 Long Term <b>'+gs.filter(g=>g.term==="long"&&g.status!=="done").length+'</b></button><button data-act="jump" data-v="act-msg">✉️ Messages'+(NET_ON()&&inboxUnread()?' <b>'+inboxUnread()+'</b>':'')+'</button></div>';
+  if (!ms.length) h += '<div class="card"><b>Add a player to start setting goals.</b><div class="muted small" style="margin:4px 0 8px">Pin a player from your team, or connect to an athlete, child or trainee.</div><button class="btn red sm" data-act="goalNew">＋ Add a player</button></div>';
+  [["short","⚡ Short Term Goals","act-short","Goals for the next few weeks, like 100 free throws a day or 8 points a game."],["long","🏔 Long Term Goals","act-long","Season or year goals, like 45% from the field or making varsity."]].forEach(([term, title, id, empty]) => {
+    const L = gs.filter(g => (g.term||"short") === term);
+    h += '<div class="sect" id="'+id+'"><h2>'+title+'</h2>'+(ms.length ? '<button class="btn red sm" data-act="goalNew" data-term="'+term+'">＋ New goal</button>' : '')+'</div>'+
+      (L.length ? L.map(g => '<div class="aGoal">'+who(g)+goalCard(g)+'</div>').join("") : '<div class="card muted small">'+empty+'</div>'); });
+  h += '<div class="sect" id="act-msg"><h2>Messages'+(NET_ON()&&inboxUnread() ? ' <span class="pill l">'+inboxUnread()+' unread</span>' : '')+'</h2>'+(NET_ON() ? '<button class="btn sm ghost" data-act="goInbox">Open inbox</button><button class="btn red sm" data-act="msgNew">✏️ New</button>' : '')+'</div>';
+  if (!NET_ON()) h += '<div class="card muted small">'+(LIVE_NET ? 'Sign in to send and read messages with your coaches, players, parents and trainers. <button class="btn sm red" data-act="signIn">Sign in</button>' : 'Messages work in the app and on the website when you\'re signed in.')+'</div>';
+  else { inboxLoad(false); const L = (INBOX.list||[]).filter(m => m.box === "in");
+    const urgent = L.filter(m => m.urgent && !m.read_at).sort((a,b) => String(b.created_at).localeCompare(String(a.created_at)));
+    const recent = L.filter(m => !urgent.includes(m)).sort((a,b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0,5);
+    h += (urgent.length || recent.length) ? '<div class="card mList">'+urgent.concat(recent).map(msgRow).join("")+'</div>' : '<div class="card muted small">'+(INBOX.at ? 'No messages yet.' : 'Loading…')+'</div>'; }
   return h;
 }
 function vTeam(c){
@@ -3118,7 +3149,9 @@ function orgTeams(oid){ // teams owned (school/club), linked (league/tournament)
 }
 function orgInitials(n){ return (n||"?").split(/\s+/).map(w=>w[0]).join("").slice(0,3).toUpperCase(); }
 const WEB_URL = "https://alsportsmedia.com"; // advanced web portal: team, tournament and organization sign-in
+const SIGNIN_URL = WEB_URL+"/app/?next=%2Fapp%2Fscore%2F";
 function webCard(lead){
+  if (!lead) return '<a class="card item webCard" href="'+SIGNIN_URL+'" target="_blank" rel="noopener"><div class="av" style="background:#fff;border-color:transparent;padding:4px"><img src="'+LOGO+'" alt="" style="width:100%;border-radius:8px"></div><div class="grow"><div style="font-weight:700">Sign in to save your stats</div><div class="muted small">General and Pro: Sign in here to save your stats to your account and open them on any device. Teams, Tournaments and/or Organizations: Sign in here to access your account.</div></div><span class="webGo">Sign in ↗</span></a>';
   return '<a class="card item webCard" href="'+WEB_URL+'" target="_blank" rel="noopener"><div class="av" style="background:#fff;border-color:transparent;padding:4px"><img src="'+LOGO+'" alt="" style="width:100%;border-radius:8px"></div><div class="grow"><div style="font-weight:700">'+esc(lead || "Teams, tournaments and organizations")+'</div><div class="muted small">Sign in at <b>alsportsmedia.com</b> for advanced, customized web tools: team pages, tournament brackets, organization dashboards and branding.</div></div><span class="webGo">Sign in ↗</span></a>';
 }
 function vOrgs(){
@@ -4187,7 +4220,7 @@ function render(fromSnap){
   if (c.v!=="live") { lineupOpen = false; livePage = "track"; benchMore = false; oppMore = false; stopTick(); if (dict && voiceState !== "idle") dict.stop().catch(()=>{}); }
   renderChrome();
   if (viewOnly && !(c.v==='box'||c.v==='player'||c.v==='vplayers')) { stack[stack.length-1] = viewGuard(c); return render(fromSnap); }
-  const V = {inbox:vInbox, orgs:vOrgs, org:vOrg, plans:vPlans, admin:vAdmin, goals:vGoals, plan:vPlan, connect:vConnect, chat:vChat, home:vHome, teams:vTeams, team:vTeam, live:vLive, box:vBox, settings:vSettings, player:vPlayer, upload:vUpload, vplayers:vPlayers}[c.v] || vHome;
+  const V = {action:vAction, inbox:vInbox, orgs:vTeams, org:vOrg, plans:vPlans, admin:vAdmin, goals:vGoals, plan:vPlan, connect:vConnect, chat:vChat, home:vHome, teams:vTeams, team:vTeam, live:vLive, box:vBox, settings:vSettings, player:vPlayer, upload:vUpload, vplayers:vPlayers}[c.v] || vHome;
   syncHash(c);
   $("#view").innerHTML = (FOLLOW ? '<div class="viewBanner followBanner"><span>📡 Following <b>'+esc(FOLLOW.name)+'</b> · '+esc(FOLLOW.code)+' · live</span><button class="btn sm" data-act="exitFollow">Exit</button></div>' : viewOnly ? '<div class="viewBanner">👁 View only · box scores and player stats</div>' : '') + V(c);
   const sep = $("#shotEditPick"); if (sep) { sep.addEventListener("click", shotEditClick); if (sep.scrollIntoView) sep.scrollIntoView({block:"nearest"}); }
@@ -4219,6 +4252,7 @@ document.addEventListener("click", async ev => {
     case "close": closeModal(); break;
     case "back": back(); break;
     case "root": root(d.v); break;
+    case "jump": { const t = document.getElementById(d.v); if (t) t.scrollIntoView({behavior:"smooth", block:"start"}); break; }
     case "newTeam": teamForm(); break;
     case "editTeam": teamForm(d.id); break;
     case "openTeam": go("team", {id:d.id, tab:d.tab||"summary"}); break;
@@ -4309,7 +4343,7 @@ document.addEventListener("click", async ev => {
     case "goConnect": go("connect", {o:d.o, t:d.t, p:d.p}); break;
     case "goChat": go("chat", {id:d.id}); break;
     case "dashOpenPlayer": go("player", {tid:d.t, pid:d.p}); break;
-    case "goalNew": { if (!myPlayers().length && !d.o) { toast("Add a player to your dashboard first"); connectModal(); break; } goalModal(null, d.o ? {o:d.o, t:d.t, p:d.p} : null); break; }
+    case "goalNew": { if (!myPlayers().length && !d.o) { toast("Add a player to your dashboard first"); connectModal(); break; } goalModal(null, d.o ? {o:d.o, t:d.t, p:d.p} : null); if (d.term) { const tb = document.querySelector('#modal [data-act="gTerm"][data-v="'+d.term+'"]'); if (tb && !tb.classList.contains("on")) tb.click(); } break; }
     case "goalEdit": { const g = goalsAll().find(x => x.id === d.id); if (g) goalModal(g); break; }
     case "gKind": case "gTerm": { el.parentNode.querySelectorAll("button").forEach(b => b.classList.toggle("on", b === el)); $(a === "gKind" ? "#gKindV" : "#gTermV").value = d.v;
       if (a === "gKind" && !$("#gId").value && $("#gTpl")) $("#gTpl").value = d.v === "stat" ? (STAT_TPL[$("#gStat").value] || "") : "";
