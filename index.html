@@ -334,6 +334,7 @@ button.oTile{cursor:pointer}button.oTile:hover{border-color:var(--red)}
 [data-tip]{cursor:help;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .tipPop{position:fixed;z-index:200;pointer-events:none;background:#fff;color:#111;font-size:12.5px;font-weight:700;padding:6px 10px;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.35);white-space:nowrap;transform:translate(-50%,-100%);opacity:0;transition:opacity .12s}
 .tipPop.on{opacity:1}
+.wGameTiles{grid-template-columns:repeat(4,1fr)}.wGameTiles .dTile b{font-size:22px}
 .dTiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(56px,1fr));gap:6px;margin-top:10px}
 .dTile{background:var(--panel2);border-radius:10px;padding:8px 4px;text-align:center}
 .dTile b{display:block;font-size:18px;font-family:Oswald,system-ui}.dTile span{font-size:11px;color:var(--muted);letter-spacing:.05em}
@@ -1572,7 +1573,7 @@ function finGames(tid){ return (tid ? teamGames(tid) : Object.entries(S.games).f
 function dashTeam(){ const c = dashCfg(); if (c.team && S.teams[c.team]) return c.team; const g = finGames(null).find(g => S.teams[g.teamId]); return g ? g.teamId : (Object.keys(S.teams)[0] || null); }
 function seasonOf(tid){ const pk = dashPick(tid); if (!pk.inSeason.length) return {games:[], label:"", sk:pk.sk};
   return {games: pk.inSeason, sk:pk.sk, label: pk.sk === "all" ? "All seasons" : seasonLabel(pk.inSeason[0])}; }
-function dashSeasonSel(tid, pk){ return '<label class="lsSel"><span>'+esc(S.teams[tid] ? S.teams[tid].name : "Season")+' · Season</span><select id="dsSeason">'+pk.seasons.map(x => '<option value="'+esc(x.k)+'"'+(x.k === pk.sk ? ' selected' : '')+'>'+esc(x.label)+(x.k === pk.cur ? ' (current)' : '')+'</option>').join("")+(pk.seasons.length > 1 ? '<option value="all"'+(pk.sk === "all" ? ' selected' : '')+'>All seasons</option>' : '')+'</select></label>'; }
+function dashSeasonSel(tid, pk){ return '<label class="lsSel"><span>Season</span><select id="dsSeason">'+pk.seasons.map(x => '<option value="'+esc(x.k)+'"'+(x.k === pk.sk ? ' selected' : '')+'>'+esc(x.label)+(x.k === pk.cur ? ' (current)' : '')+'</option>').join("")+(pk.seasons.length > 1 ? '<option value="all"'+(pk.sk === "all" ? ' selected' : '')+'>All seasons</option>' : '')+'</select></label>'; }
 function wRecent(tid){
   const t = S.teams[tid], pk = dashPick(tid), g = pk.game; if (!t) return '';
   const pickBar = '<div class="lsPick">'+(pk.inSeason.length ? '<label class="lsSel"><span>Game</span><select id="dsGame">'+pk.inSeason.map((x,i) => '<option value="'+esc(x.id)+'"'+(g && x.id === g.id ? ' selected' : '')+'>'+(x.ha==="away"?"@ ":"vs ")+esc(x.opp||"Opponent")+' · '+esc(fmtDate(x.date))+(i===0 ? ' (latest)' : '')+'</option>').join("")+'</select></label>' : '')+'</div>';
@@ -1581,9 +1582,9 @@ function wRecent(tid){
   const top = L.rows.filter(x => x.s.gp || x.s.pts).sort((a,b) => b.s.pts-a.s.pts || (b.s.or+b.s.dr)-(a.s.or+a.s.dr)).slice(0,3);
   return '<div class="sect"><h2>'+(pk.pickedGame ? 'Game' : 'Most recent game')+'</h2><button class="btn sm ghost" data-act="openGame" data-id="'+g.id+'">Box score</button></div>'+pickBar+
     '<div class="card wGame"><div class="sb"><div class="sbT'+(us>=them?' win':'')+'"><div class="sbN">'+esc(t.name)+'</div><div class="sbS">'+us+'</div></div><div class="sbMid"><span class="pill '+r.toLowerCase()+'">'+(r==="W"?"WIN":r==="L"?"LOSS":"TIE")+'</span><div class="muted small">'+(g.ha==="away"?"Away":"Home")+'</div></div><div class="sbT'+(them>us?' win':'')+'"><div class="sbN">'+esc(g.opp||"Opponent")+'</div><div class="sbS">'+them+'</div></div></div>'+
-    '<div class="muted small" style="text-align:center;margin-top:6px">'+esc(fmtDate(g.date))+(gSeason(g)?' · '+esc(gSeason(g)):'')+'</div>'+
-    (top.length ? '<div class="wTop">'+top.map((x,i) => '<div class="wP"><div class="muted small">'+(i===0?'Top scorer':'')+(x.p.num?(i===0?' · ':'')+'#'+esc(x.p.num):'')+'</div><div style="font-weight:800">'+esc(pShort(x.p)||"Player")+'</div><div class="stks">'+stk("PTS", x.s.pts)+stk("REB", x.s.or+x.s.dr)+stk("AST", x.s.as)+stk("STL", x.s.st)+stk("FG", x.s.fgm+"-"+x.s.fga, "made-attempted")+'</div></div>').join("")+'</div>' : '')+
-    '<div class="stks team"><span class="muted small">Team</span>'+stk("PTS", us)+stk("REB", tot.or+tot.dr)+stk("AST", tot.as)+stk("STL", tot.st)+stk("FG", tot.fgm+'-'+tot.fga+' ('+pct(tot.fgm,tot.fga)+')', "made-attempted")+'</div></div>';
+    '<div class="muted small" style="text-align:center;margin-top:6px">'+esc(fmtDate(g.date))+(gSeason(g)?' · '+esc(gSeason(g)):'')+'</div>'+'<div class="dTiles wGameTiles">'+dashTile(us,"PTS","team total")+dashTile(tot.or+tot.dr,"REB","team total")+dashTile(tot.st,"STL","team total")+dashTile(tot.as,"AST","team total")+'</div>'+
+    (top.length ? '<div class="wTop">'+top.map((x,i) => '<div class="wP"><div class="muted small">'+(i===0?'Top scorer':'')+(x.p.num?(i===0?' · ':'')+'#'+esc(x.p.num):'')+'</div><div style="font-weight:800">'+esc(pShort(x.p)||"Player")+'</div><div class="stks">'+stk("PTS", x.s.pts)+stk("REB", x.s.or+x.s.dr)+stk("STL", x.s.st)+stk("AST", x.s.as)+stk("FG", x.s.fgm+"-"+x.s.fga, "made-attempted")+'</div></div>').join("")+'</div>' : '')+
+    '<div class="stks team"><span class="muted small">Team</span>'+stk("FG", tot.fgm+'-'+tot.fga+' ('+pct(tot.fgm,tot.fga)+')', "made-attempted")+stk("3PT", tot.tpm+'-'+tot.tpa, "made-attempted")+stk("FT", tot.ftm+'-'+tot.fta, "made-attempted")+'</div></div>';
 }
 function wSeason(tid){
   const t = S.teams[tid], se = seasonOf(tid), pk = dashPick(tid); if (!t || !pk.seasons.length) return '';
