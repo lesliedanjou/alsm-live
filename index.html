@@ -329,6 +329,11 @@ button.oTile{cursor:pointer}button.oTile:hover{border-color:var(--red)}
 .dHead{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;margin:4px 0 12px}
 .dGrid{margin-bottom:6px}
 .dPlayer .av{width:44px;height:44px;flex:none;font-weight:800}
+.stks{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;align-items:center}.stks.team{margin-top:10px}.stks.team>.muted{margin-right:2px}
+.stk{display:inline-flex;gap:4px;align-items:baseline;padding:3px 8px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);font-size:11.5px;color:var(--muted);letter-spacing:.03em;white-space:nowrap}.stk b{color:var(--text);font-size:13px;letter-spacing:0}
+[data-tip]{cursor:help;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.tipPop{position:fixed;z-index:200;pointer-events:none;background:#fff;color:#111;font-size:12.5px;font-weight:700;padding:6px 10px;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.35);white-space:nowrap;transform:translate(-50%,-100%);opacity:0;transition:opacity .12s}
+.tipPop.on{opacity:1}
 .dTiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(56px,1fr));gap:6px;margin-top:10px}
 .dTile{background:var(--panel2);border-radius:10px;padding:8px 4px;text-align:center}
 .dTile b{display:block;font-size:18px;font-family:Oswald,system-ui}.dTile span{font-size:11px;color:var(--muted);letter-spacing:.05em}
@@ -418,7 +423,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opa
 .chatIn{position:sticky;bottom:calc(var(--safe-b,0px) + 70px);background:var(--bg,#0e0e11);padding:8px 0}
 .buyRow{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line,#2a2a30)}
 .acctCard .av{width:40px;height:40px;flex:none}
-.ttoJump{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 6px}.ttoJump button{flex:1;min-width:110px;text-align:center;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:rgba(20,20,24,.7);color:inherit;text-decoration:none;font-weight:700;font-size:13px}.ttoJump button b{color:var(--red2);margin-left:4px}.ttoJump button:hover{border-color:var(--red)}[id^="tto-"],[id^="act-"]{scroll-margin-top:70px}.aGoal{margin-bottom:10px}.aGoal .aWho{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin:0 4px 4px}.aGoal .aWho .link{font-weight:800;color:#fff}.aGoal .gCard{margin-bottom:0}
+.ttoJump{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 6px}.ttoJump button{flex:1;min-width:110px;text-align:center;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:rgba(20,20,24,.7);color:inherit;text-decoration:none;font-weight:700;font-size:13px}.ttoJump button b{color:var(--red2);margin-left:4px}.ttoJump button:hover{border-color:var(--red)}[id^="tto-"],[id^="act-"]{scroll-margin-top:70px}.aMove{display:flex;gap:4px;margin-left:auto}.aMove .iconbtn{width:34px;height:34px;font-size:13px}.aMove .iconbtn:disabled{opacity:.3}.ttoJump .aReo{flex:0 0 auto;min-width:0;color:var(--muted)}.ttoJump .aReo.on{background:#fff;color:#111}.aGoal{margin-bottom:10px}.aGoal .aWho{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin:0 4px 4px}.aGoal .aWho .link{font-weight:800;color:#fff}.aGoal .gCard{margin-bottom:0}
 .webCard{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit;border-color:#3a2a2b}
 .webCard .av{width:44px;height:44px;flex:none}
 .webGo{flex:none;background:var(--red);color:#fff;font-weight:700;font-size:13px;border-radius:10px;padding:8px 12px;white-space:nowrap}
@@ -502,9 +507,11 @@ body.live main{padding:0;max-width:none}
 .lvR{display:flex;align-items:center;gap:8px;width:100%;text-align:left;font-size:14.5px;padding:3px 2px;border-top:1px solid #24242b;color:var(--text);min-height:25px;flex:none}
 .lvR.newest{font-weight:700;font-size:15.5px}
 .lvR .q{color:var(--muted);font-size:11px;font-weight:500;min-width:46px;white-space:nowrap}
-.lvR .d{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lvR .sf{color:var(--muted);font-weight:500;font-size:.85em}
-@media (max-width:480px){ .lvR .sfp{display:none} .lvR .d.hasHot .sf{display:none} .lvR .hotMore{display:none} }
+.lvR .d{flex:1;min-width:0;display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden}
+.lvR .d .dt{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.lvR .sf{flex:none;color:var(--muted);font-weight:500;font-size:.85em}
+.lvR .d .hot{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;margin-left:0}
+@media (max-width:480px){ .lvR .sfp{display:none} .lvR .hotMore{display:none} .lvR .d .hot{flex:none;max-width:76px} }
 .hot{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;color:#ffb347;background:#3a2410;border:1px solid #7a4a14;border-radius:999px;padding:0 7px;line-height:17px;white-space:nowrap;vertical-align:1px}
 .lsBar{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;margin:0 0 10px}
 .lsQ{justify-content:flex-start;margin:0}
@@ -597,6 +604,13 @@ table.box.live td.pc{color:var(--muted);font-size:.92em}
 .lv .sbtn.opp small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lvOver{position:absolute;inset:0;z-index:5;background:rgba(14,14,17,.97);border-radius:12px;overflow:auto;display:flex;flex-direction:column}
 .lvOver .prompt{margin:0;flex:1;display:flex;flex-direction:column}
+.astQ{font-size:18px}
+.astList{display:flex;flex-direction:column;gap:8px;margin-top:10px;overflow:auto;min-height:0}
+.astRow{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:12px 16px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);color:var(--text);font-size:19px;font-weight:700;text-align:left}
+.astRow .n{min-width:52px;font-family:Oswald,Impact,sans-serif;font-size:22px;color:var(--red2)}
+.astRow .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.astRow:hover,.astRow:active{border-color:var(--red)}
+.astRow.none{justify-content:center;color:var(--muted);font-size:16px;min-height:46px}
 .lvOver .court{flex:1;display:flex;align-items:center;justify-content:center;min-height:0}
 .lvOver .court svg{max-height:100%;width:auto;max-width:100%}
 .lvPages{display:flex;gap:4px;flex:none;background:var(--panel2);border-radius:10px;padding:3px}
@@ -701,6 +715,122 @@ body.live .tundo{display:none}
   .lvLabel .muted{display:none}
   .lv .pbtn .ln{display:none}
 }
+/* LIGHT-THEME-START (generated from the dark rules + manual fixes) */
+body.light{--bg:#f3f3f6;--panel:#ffffff;--panel2:#eceef2;--line:#d8d8df;--text:#15151a;--muted:#5d5d69;--red2:#d7191f}
+body.light::before{background:radial-gradient(70% 45% at 50% -5%,rgba(215,25,31,.10),transparent 70%),var(--bg)}
+body.light::after{filter:invert(1);opacity:.09}
+body.light .card,body.light .modal,body.light .sheet{box-shadow:0 1px 3px rgba(20,20,30,.08)}
+body.light .hot{color:#b45309}
+body.light .toast{background:#15151a;color:#fff}
+body.light .ov{background:rgba(20,20,26,.45)}
+body.light [style*="color:#fff"]:not(.btn):not([style*="background:var(--red"]):not([style*="background:#"]){color:var(--text)!important}
+body.light [style*="color:#cfcfd6"],body.light [style*="color:#d6d6dc"]{color:#3d3d47!important}
+body.light .btn.red,body.light .btn.red *{color:#fff}
+body.light .lvPages button.on{background:#15151a;color:#fff}
+body.light input,body.light select,body.light textarea{color-scheme:light}
+body.light .tipPop{background:#15151a;color:#fff}
+body.light .top{background:rgba(241,241,244,0.92)}
+body.light .deskNav button.on{color:#121212}
+body.light .tabs{background:rgba(240,240,242,0.96)}
+body.light .tabs button.on{color:#121212}
+body.light .sect h2{color:#31313a}
+body.light .av{background:#dfdfe4;color:#121212}
+body.light .empty .disp{color:#121212}
+body.light .banner{color:#31313a}
+body.light .banner.warn{color:#bf9303}
+body.light .hero{background:radial-gradient(120% 140% at 0% 0%,#f6e2e3 0%,#ebebef 55%)}
+body.light .box td{border-bottom:1px solid #e3e3e8}
+body.light .box tr:nth-child(even) td{background:#e9e9ed}
+body.light .box tr:nth-child(even) td:first-child{background:#e9e9ed}
+body.light .box tr.tot td{background:#f1e6ea!important}
+body.light .box td.pts{color:#121212}
+body.light .box th.sort{color:#121212}
+body.light .switch{background:#d5d5dc}
+body.light .vbar{background:#e8e8ed}
+body.light .vbar.on{background:#f1e7ec}
+body.light .vbtn.on{background:#f2d9dc}
+body.light .lastbar{background:#e8e8ed}
+body.light .undoBig{background:#f2d9dc;color:#121212}
+body.light .plink:hover{color:#121212}
+body.light .planPrices .pp b{color:#121212}
+body.light .cmp{border-bottom:1px solid #e3e3e8}
+body.light .cmp.head{color:#31313a}
+body.light .score{background:linear-gradient(180deg,#e7e7ec,#eeeef1)}
+body.light .clock .gtime{background:#fbfbfb;color:#c28800}
+body.light .bigclock{color:#121212}
+body.light .pbtn .nm{color:#373741}
+body.light .pbtn.court{border-color:#d3d3da;background:#e4e4e9}
+body.light .benchHead{color:#373741}
+body.light .pbtn.opp{border-color:#ecc7ca;background:#f1e8eb}
+body.light .sbtn.mk{background:#dff2e6;border-color:#c7ecd5}
+body.light .sbtn.ms{background:#f2e3e4;border-color:#ecc7ca}
+body.light .play{border-bottom:1px solid #e3e3e8}
+body.light .playCtl{border-bottom:1px solid #dddde2}
+body.light .chartHide{background:#e2e2e7}
+body.light .playGhost{background:#dfdfe4}
+body.light .flow{background:#ececef;border:1px solid #dfdfe4}
+body.light .tline{border-left:2px solid #dddde2}
+body.light .tlQ{background:#e4e4e9}
+body.light .tlItem.them .tlScore{color:#c20007}
+body.light .tlItem.us .tlScore{color:#1fa34f}
+body.light .tlTag{background:#f3ecd9}
+body.light .playGrp.dropG{background:#eedadc}
+body.light .playGrp{border-bottom:1px solid #dddde2}
+body.light .prompt{background:#e4e4e9}
+body.light .court svg{background:#f3efec}
+body.light .liveCode{color:#121212;border:1px dashed #ecc7ca}
+body.light .followBanner{border-color:#c2d1e5;background:#e4eaf3}
+body.light .acctBtn{color:#121212}
+body.light .dcChk{color:#121212}
+body.light .pChk{color:#121212}
+body.light .msgBtn{color:#121212}
+body.light .hero2{border:1px solid #f2d9db;background:radial-gradient(160px 160px at 100% 0%,rgba(255,59,65,.28),transparent 70%),
+  linear-gradient(135deg,#f7e2e3 0%,#ebebef 55%,#efeff2 100%)}
+body.light .h2Tag{color:#373741}
+body.light .qAct{color:#121212}
+body.light .sect h2{color:#23232a}
+body.light .sTile.rec{background:linear-gradient(160deg,#f3d9db,#e8e8ec);border-color:#efd1d3}
+body.light .wGame .sb{background:#f3f3f6}
+body.light .sbN{color:#373741}
+body.light .sbT.win .sbS{color:#121212}
+body.light .dlPill{color:#373741}
+body.light .calD.full i{color:#17ab4c}
+body.light .chatIn{background:var(--bg,#f1f1f4)}
+body.light .buyRow{border-top:1px solid var(--line,#e1e1e4)}
+body.light .ttoJump button{background:rgba(238,238,241,0.7)}
+body.light .aGoal .aWho .link{color:#121212}
+body.light .webCard{border-color:#e5dbdb}
+body.light .lvHead{background:linear-gradient(180deg,#e7e7ec,#eeeef1)}
+body.light .foulBtn{background:#e4e4e9}
+body.light .bonus{color:#c28800}
+body.light .lv .perBtn{color:#121212}
+body.light .lv .gtime{background:#fbfbfb;color:#c28800}
+body.light .tool{color:#31313a}
+body.light .tool.rec{background:#f2d9dc;color:#121212}
+body.light .tool.chartTgl.on{background:#dff2e6;color:#121212}
+body.light .lvLabel{color:#373741}
+body.light .lvWho{background:#e8e8ed}
+body.light .lvWho.on{background:#e7f2ec}
+body.light .lvWho.opp{background:#f2e3e4}
+body.light .lvRecent{background:#ececef}
+body.light .lvR{border-top:1px solid #e3e3e8}
+body.light .hot{color:#c27200;background:#f4e6da;border:1px solid #ecd6bd}
+body.light .viewBanner{background:#dae1f1;border:1px solid #bccbe5;color:#0040c2}
+body.light .orgGame{border-bottom:1px solid #e3e3e8}
+body.light .ogBtn{background:#e4e4e9}
+body.light .ogGhost{background:#dfdfe4}
+body.light .ogHot{background:#f2e3e4 !important}
+body.light .ysTag{color:#c28800;background:#f3efe3;border:1px solid #efe6c9}
+body.light .pSwitch select{background:#e2e2e7}
+body.light .lv .sbtn.opp{background:#f2e3e4;border-color:#ecc7ca}
+body.light .lv .pad.hus .sbtn{background:#e1e7f0;border-color:#c2d1e5}
+body.light .huAdd{border:1px dashed #c2d1e5;color:#23569e}
+body.light .huRow .ab{color:#23569e}
+body.light .lvOver{background:rgba(241,241,244,0.97)}
+body.light .haTag{background:#daebe0;color:#249e4d}
+body.light .haTag.opp{background:#eedadc;color:#c20006}
+body.light .moreBtn{background:#e2e2e7}
+/* LIGHT-THEME-END */
 </style>
 <style>[data-act="copyViewLink"]{display:none!important}</style>
 </head>
@@ -785,6 +915,26 @@ const PREF_KEY = "alsm-prefs";
 let P = { showPct:true, prompts:true, shots:true, keepSel:false };
 try { Object.assign(P, JSON.parse(localStorage.getItem(PREF_KEY) || "{}")); } catch(e) {}
 const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(P)); } catch(e) {} };
+function applyTheme(){ const L = P.theme === "light"; document.body.classList.toggle("light", L); const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", L ? "#f3f3f6" : "#111114"); }
+if (document.body) applyTheme(); else document.addEventListener("DOMContentLoaded", applyTheme);
+// stat names: hover (mouse) or press and hold (touch) anything with data-tip
+(() => { let pop = null, hold = null, hideT = null;
+  const show = el => { if (!pop) { pop = document.createElement("div"); pop.className = "tipPop"; pop.setAttribute("role", "tooltip"); document.body.appendChild(pop); }
+    const r = el.getBoundingClientRect(); pop.textContent = el.dataset.tip; pop.style.left = (r.left + r.width/2) + "px"; pop.style.top = Math.max(34, r.top - 6) + "px";
+    pop.classList.add("on"); clearTimeout(hideT);
+    const b = pop.getBoundingClientRect(); if (b.left < 6) pop.style.left = (parseFloat(pop.style.left) + 6 - b.left) + "px"; else if (b.right > window.innerWidth - 6) pop.style.left = (parseFloat(pop.style.left) - (b.right - window.innerWidth + 6)) + "px"; };
+  const hide = ms => { clearTimeout(hideT); hideT = setTimeout(() => pop && pop.classList.remove("on"), ms || 0); };
+  const tipEl = e => e.target && e.target.closest ? e.target.closest("[data-tip]") : null;
+  document.addEventListener("pointerover", e => { if (e.pointerType !== "mouse") return; const el = tipEl(e); if (el) show(el); });
+  document.addEventListener("pointerout", e => { if (e.pointerType !== "mouse") return; const el = tipEl(e); if (el && !el.contains(e.relatedTarget)) hide(); });
+  document.addEventListener("focusin", e => { const el = tipEl(e); if (el && el.matches(":focus-visible")) show(el); });
+  document.addEventListener("focusout", () => hide());
+  document.addEventListener("touchstart", e => { const el = tipEl(e); clearTimeout(hold); if (!el) return; hold = setTimeout(() => show(el), 350); }, {passive:true});
+  ["touchend","touchcancel"].forEach(ev => document.addEventListener(ev, () => { clearTimeout(hold); hide(1500); }, {passive:true}));
+  document.addEventListener("touchmove", () => clearTimeout(hold), {passive:true});
+  document.addEventListener("contextmenu", e => { if (tipEl(e)) e.preventDefault(); });
+  window.addEventListener("scroll", () => hide(), {passive:true});
+})();
 
 /* ---------- data store ---------- */
 const CACHE_KEY = "alsm-cache-v1";
@@ -1302,15 +1452,18 @@ function buildPlan(o){
 }
 
 /* ----- dashboard on the home page ----- */
-function dashTile(v, l){ return '<div class="dTile"><b>'+(v==null?"–":v)+'</b><span>'+l+'</span></div>'; }
+const STAT_TIP = {PTS:"Points", REB:"Rebounds", AST:"Assists", STL:"Steals", BLK:"Blocks", TO:"Turnovers", FG:"Field goals", GP:"Games played", PPG:"Points per game", "Opp PPG":"Opponent points per game", RPG:"Rebounds per game", APG:"Assists per game", SPG:"Steals per game", "FG%":"Field goal percentage", "3PT%":"3-point percentage", "FT%":"Free throw percentage", "3PT":"3-pointers", FT:"Free throws", Record:"Wins and losses"};
+const tipA = (k, extra) => STAT_TIP[k] ? ' data-tip="'+esc(STAT_TIP[k]+(extra ? ' · '+extra : ''))+'" tabindex="0"' : '';
+const stk = (k, v, extra) => '<span class="stk"'+tipA(k, extra)+'>'+esc(k)+' <b>'+v+'</b></span>';
+function dashTile(v, l, extra){ return '<div class="dTile"'+tipA(l, extra)+'><b>'+(v==null?"–":v)+'</b><span>'+l+'</span></div>'; }
 function dashPlayerCard(m){
   const info = playerInfo(m.o, m.t, m.p), {tot, last} = playerTotals(m.o, m.t, m.p), gs = goalsFor(m.o, m.t, m.p).filter(g => g.status === "active");
   const ext = (CONN.list||[]).filter(c => c.role === "external" && c.status === "active" && c.owner_uid === m.o && c.tid === m.t && c.pid === m.p && (c.mine || m.role !== "external"));
   const a = 'data-o="'+esc(m.o)+'" data-t="'+esc(m.t)+'" data-p="'+esc(m.p)+'"';
   return '<div class="card dPlayer"><div class="row" style="gap:10px"><div class="av" style="background:'+(info.team ? teamColor(info.team) : 'var(--red)')+';border-color:transparent">'+esc(info.num || (info.name||"?")[0])+'</div><div class="grow"><div style="font-weight:800">'+esc(info.name)+'</div><div class="muted small">'+esc(info.teamName)+' · '+esc(ROLE_LBL[m.role]||m.role)+'</div></div>'+
     (isOwn(m.o) ? '<button class="btn sm ghost" data-act="dashOpenPlayer" '+a+'>Stats</button>' : '')+'</div>'+
-    '<div class="dTiles">'+dashTile(tot.gp ? statVal(tot,"pts") : null,"PTS")+dashTile(tot.gp ? statVal(tot,"reb") : null,"REB")+dashTile(tot.gp ? statVal(tot,"ast") : null,"AST")+dashTile(tot.gp ? statVal(tot,"fgp")+"%" : null,"FG")+dashTile(tot.gp||0,"GP")+'</div>'+
-    (last ? '<div class="muted small" style="margin-top:6px">Last game: vs '+esc(last.g.opp||"")+' · '+(last.l.pts||0)+' pts, '+((last.l.or||0)+(last.l.dr||0))+' reb, '+(last.l.as||0)+' ast'+(last.g.date ? ' · '+dNice(last.g.date) : '')+'</div>' : '<div class="muted small" style="margin-top:6px">No games tracked yet.</div>')+
+    '<div class="dTiles">'+dashTile(tot.gp ? statVal(tot,"pts") : null,"PTS","per game")+dashTile(tot.gp ? statVal(tot,"reb") : null,"REB","per game")+dashTile(tot.gp ? statVal(tot,"ast") : null,"AST","per game")+dashTile(tot.gp ? statVal(tot,"st") : null,"STL","per game")+dashTile(tot.gp ? statVal(tot,"fgp")+"%" : null,"FG",tot.gp ? "percentage, "+(tot.fgm||0)+"-"+(tot.fga||0)+" made" : "percentage")+'</div>'+
+    (last ? '<div class="muted small" style="margin-top:6px">Last game: vs '+esc(last.g.opp||"")+(last.g.date ? ' · '+dNice(last.g.date) : '')+'<div class="stks">'+stk("PTS", last.l.pts||0)+stk("REB", (last.l.or||0)+(last.l.dr||0))+stk("AST", last.l.as||0)+stk("STL", last.l.st||0)+stk("FG", (last.l.fgm||0)+"-"+(last.l.fga||0), "made-attempted")+'</div></div>' : '<div class="muted small" style="margin-top:6px">No games tracked yet.</div>')+
     (gs.length ? '<div class="dGoals">'+gs.slice(0,3).map(g => { const pr = goalProgress(g); return '<button class="dGoal" data-act="goalEdit" data-id="'+esc(g.id)+'" title="Edit this goal"><div class="row small"><span class="grow">'+(g.term==="long"?"🏔 ":"⚡ ")+esc(g.title)+'</span><b>'+pr.pct+'%</b><span class="muted" style="margin-left:6px">✏️</span></div><div class="bar"><i style="width:'+pr.pct+'%"></i></div></button>'; }).join("")+'</div>' : '')+
     '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px"><button class="btn sm red" data-act="goGoals" '+a+'>🎯 Goals'+(gs.length ? ' ('+gs.length+')' : '')+'</button><button class="btn sm" data-act="goPlan" '+a+'>📅 Plan</button>'+
     (NET_ON() ? '<button class="btn sm" data-act="goConnect" '+a+'>👥 People</button>' : '')+ext.map(c => '<button class="btn sm" data-act="goChat" data-id="'+c.id+'">💬 '+esc(c.label || (c.mine ? info.name : personName(c)))+'</button>').join("")+'</div></div>';
@@ -1409,15 +1562,15 @@ function wRecent(tid){
   return '<div class="sect"><h2>Most recent game</h2><button class="btn sm ghost" data-act="openGame" data-id="'+g.id+'">Box score</button></div>'+
     '<div class="card wGame"><div class="sb"><div class="sbT'+(us>=them?' win':'')+'"><div class="sbN">'+esc(t.name)+'</div><div class="sbS">'+us+'</div></div><div class="sbMid"><span class="pill '+r.toLowerCase()+'">'+(r==="W"?"WIN":r==="L"?"LOSS":"TIE")+'</span><div class="muted small">'+(g.ha==="away"?"Away":"Home")+'</div></div><div class="sbT'+(them>us?' win':'')+'"><div class="sbN">'+esc(g.opp||"Opponent")+'</div><div class="sbS">'+them+'</div></div></div>'+
     '<div class="muted small" style="text-align:center;margin-top:6px">'+esc(fmtDate(g.date))+(gSeason(g)?' · '+esc(gSeason(g)):'')+'</div>'+
-    (top.length ? '<div class="wTop">'+top.map((x,i) => '<div class="wP"><div class="muted small">'+(i===0?'Top scorer':'')+(x.p.num?(i===0?' · ':'')+'#'+esc(x.p.num):'')+'</div><div style="font-weight:800">'+esc(pShort(x.p)||"Player")+'</div><div class="small"><b>'+x.s.pts+'</b> pts · '+(x.s.or+x.s.dr)+' reb · '+x.s.as+' ast</div></div>').join("")+'</div>' : '')+
-    '<div class="muted small" style="margin-top:10px">FG '+tot.fgm+'-'+tot.fga+' ('+pct(tot.fgm,tot.fga)+') · 3PT '+tot.tpm+'-'+tot.tpa+' ('+pct(tot.tpm,tot.tpa)+') · FT '+tot.ftm+'-'+tot.fta+' ('+pct(tot.ftm,tot.fta)+') · REB '+(tot.or+tot.dr)+' · AST '+tot.as+' · TO '+tot.to+'</div></div>';
+    (top.length ? '<div class="wTop">'+top.map((x,i) => '<div class="wP"><div class="muted small">'+(i===0?'Top scorer':'')+(x.p.num?(i===0?' · ':'')+'#'+esc(x.p.num):'')+'</div><div style="font-weight:800">'+esc(pShort(x.p)||"Player")+'</div><div class="stks">'+stk("PTS", x.s.pts)+stk("REB", x.s.or+x.s.dr)+stk("AST", x.s.as)+stk("STL", x.s.st)+stk("FG", x.s.fgm+"-"+x.s.fga, "made-attempted")+'</div></div>').join("")+'</div>' : '')+
+    '<div class="stks team"><span class="muted small">Team</span>'+stk("PTS", us)+stk("REB", tot.or+tot.dr)+stk("AST", tot.as)+stk("STL", tot.st)+stk("FG", tot.fgm+'-'+tot.fga+' ('+pct(tot.fgm,tot.fga)+')', "made-attempted")+'</div></div>';
 }
 function wSeason(tid){
   const t = S.teams[tid], se = seasonOf(tid); if (!t || !se.games.length) return '';
   const s = teamSummary(se.games), tot = lines(t, se.games).tot, n = se.games.length;
   return '<div class="sect"><h2>Current season</h2><button class="btn sm ghost" data-act="openTeam" data-id="'+tid+'" data-tab="season">Season stats</button></div>'+
     '<div class="muted small" style="margin:-4px 2px 8px">'+esc(t.name)+' · '+esc(se.label)+' · '+n+' game'+(n===1?'':'s')+'</div>'+
-    '<div class="sTiles">'+[[s.overall,"Record"],[one(s.ppg),"PPG"],[one(s.papg),"Opp PPG"],[one((tot.or+tot.dr)/n),"RPG"],[pct(tot.fgm,tot.fga),"FG%",tot.fgm+"-"+tot.fga],[pct(tot.tpm,tot.tpa),"3PT%",tot.tpm+"-"+tot.tpa],[pct(tot.ftm,tot.fta),"FT%",tot.ftm+"-"+tot.fta],[one(tot.as/n),"APG"]].map(([v,k,sub],i) => '<div class="sTile'+(i===0?' rec':'')+'"><div class="v">'+v+'</div><div class="k">'+k+'</div>'+(sub?'<div class="s">'+sub+'</div>':'')+'</div>').join("")+'</div>';
+    '<div class="sTiles">'+[[s.overall,"Record"],[one(s.ppg),"PPG"],[one((tot.or+tot.dr)/n),"RPG"],[one(tot.as/n),"APG"],[one(tot.st/n),"SPG"],[pct(tot.fgm,tot.fga),"FG%",tot.fgm+"-"+tot.fga],[pct(tot.tpm,tot.tpa),"3PT%",tot.tpm+"-"+tot.tpa],[one(s.papg),"Opp PPG"]].map(([v,k,sub],i) => '<div class="sTile'+(i===0?' rec':'')+'"'+tipA(k)+'><div class="v">'+v+'</div><div class="k">'+k+'</div>'+(sub?'<div class="s">'+sub+'</div>':'')+'</div>').join("")+'</div>';
 }
 const LEAD_STATS = [["pts","Scorers","points",t=>t.pts],["reb","Rebounders","rebounds",t=>t.or+t.dr],["or","Off. rebounds","offensive rebounds",t=>t.or],["dr","Def. rebounds","defensive rebounds",t=>t.dr],["as","Assists","assists",t=>t.as],["st","Steals","steals",t=>t.st],["bk","Blocks","blocks",t=>t.bk],["tpm","3-pointers","3-pointers made",t=>t.tpm],["ftm","Free throws","free throws made",t=>t.ftm],["fgm","Field goals","field goals made",t=>t.fgm],["to","Turnovers","turnovers",t=>t.to],["hu","Hustle","hustle plays",t=>t.hu||0]];
 function wLeaders(tid){
@@ -1983,23 +2136,33 @@ function vTeams(){
   return h;
 }
 /* ---------- Action: short-term goals, long-term goals, messages ---------- */
+const ACT_DEF = ["short","long","msg"];
+let ACT_REORDER = false;
+function actOrder(){ const o = (S.settings.actOrder && S.settings.actOrder.order) || []; const ok = o.filter(k => ACT_DEF.includes(k)); ACT_DEF.forEach(k => { if (!ok.includes(k)) ok.push(k); }); return ok; }
 function vAction(){
   if (NET_ON()) { connLoad(false); goalsLoad(false); tmsgCounts(false); }
-  const ms = myPlayers(), mine = new Set(ms.map(m => pkey(m.o,m.t,m.p)));
+  const ms = myPlayers(), mine = new Set(ms.map(m => pkey(m.o,m.t,m.p))), order = actOrder();
   const gs = goalsAll().filter(g => g.status !== "archived" && mine.has(pkey(g.owner_uid,g.tid,g.pid))).sort((a,b) => (a.status==="done")-(b.status==="done") || String(a.due_date||"9").localeCompare(String(b.due_date||"9")));
   const who = g => { const i = playerInfo(g.owner_uid, g.tid, g.pid); return '<div class="aWho"><button class="link" data-act="goGoals" data-o="'+esc(g.owner_uid)+'" data-t="'+esc(g.tid)+'" data-p="'+esc(g.pid)+'">'+esc(i.name)+'</button> <span class="muted">· '+esc(i.teamName||"")+'</span></div>'; };
-  let h = statusBanner()+'<div class="ttoJump"><button data-act="jump" data-v="act-short">⚡ Short Term <b>'+gs.filter(g=>(g.term||"short")==="short"&&g.status!=="done").length+'</b></button><button data-act="jump" data-v="act-long">🏔 Long Term <b>'+gs.filter(g=>g.term==="long"&&g.status!=="done").length+'</b></button><button data-act="jump" data-v="act-msg">✉️ Messages'+(NET_ON()&&inboxUnread()?' <b>'+inboxUnread()+'</b>':'')+'</button></div>';
+  const unread = NET_ON() ? inboxUnread() : 0;
+  const META = {short:["⚡ Short Term", gs.filter(g=>(g.term||"short")==="short"&&g.status!=="done").length], long:["🏔 Long Term", gs.filter(g=>g.term==="long"&&g.status!=="done").length], msg:["✉️ Messages", unread]};
+  const mover = k => { const i = order.indexOf(k); return ACT_REORDER ? '<span class="aMove"><button class="iconbtn sm" data-act="actMove" data-k="'+k+'" data-d="-1" aria-label="Move up"'+(i===0?' disabled':'')+'>▲</button><button class="iconbtn sm" data-act="actMove" data-k="'+k+'" data-d="1" aria-label="Move down"'+(i===order.length-1?' disabled':'')+'>▼</button></span>' : ''; };
+  let h = statusBanner()+'<div class="ttoJump">'+order.map(k => '<button data-act="jump" data-v="act-'+k+'">'+META[k][0]+(META[k][1]?' <b>'+META[k][1]+'</b>':'')+'</button>').join("")+
+    '<button class="aReo'+(ACT_REORDER?' on':'')+'" data-act="actReorder">'+(ACT_REORDER?'✓ Done':'⇅ Reorder')+'</button></div>';
+  if (ACT_REORDER) h += '<div class="banner">Use ▲ ▼ to put Short Term Goals, Long Term Goals and Messages in the order you want. <button class="link" data-act="actReset">Reset</button></div>';
   if (!ms.length) h += '<div class="card"><b>Add a player to start setting goals.</b><div class="muted small" style="margin:4px 0 8px">Pin a player from your team, or connect to an athlete, child or trainee.</div><button class="btn red sm" data-act="goalNew">＋ Add a player</button></div>';
-  [["short","⚡ Short Term Goals","act-short","Goals for the next few weeks, like 100 free throws a day or 8 points a game."],["long","🏔 Long Term Goals","act-long","Season or year goals, like 45% from the field or making varsity."]].forEach(([term, title, id, empty]) => {
-    const L = gs.filter(g => (g.term||"short") === term);
-    h += '<div class="sect" id="'+id+'"><h2>'+title+'</h2>'+(ms.length ? '<button class="btn red sm" data-act="goalNew" data-term="'+term+'">＋ New goal</button>' : '')+'</div>'+
-      (L.length ? L.map(g => '<div class="aGoal">'+who(g)+goalCard(g)+'</div>').join("") : '<div class="card muted small">'+empty+'</div>'); });
-  h += '<div class="sect" id="act-msg"><h2>Messages'+(NET_ON()&&inboxUnread() ? ' <span class="pill l">'+inboxUnread()+' unread</span>' : '')+'</h2>'+(NET_ON() ? '<button class="btn sm ghost" data-act="goInbox">Open inbox</button><button class="btn red sm" data-act="msgNew">✏️ New</button>' : '')+'</div>';
-  if (!NET_ON()) h += '<div class="card muted small">'+(LIVE_NET ? 'Sign in to send and read messages with your coaches, players, parents and trainers. <button class="btn sm red" data-act="signIn">Sign in</button>' : 'Messages work in the app and on the website when you\'re signed in.')+'</div>';
-  else { inboxLoad(false); const L = (INBOX.list||[]).filter(m => m.box === "in");
+  const goalSec = (term, title, empty) => { const L = gs.filter(g => (g.term||"short") === term);
+    return '<div class="sect" id="act-'+term+'"><h2>'+title+'</h2>'+mover(term)+(ms.length && !ACT_REORDER ? '<button class="btn red sm" data-act="goalNew" data-term="'+term+'">＋ New goal</button>' : '')+'</div>'+
+      (ACT_REORDER ? '<div class="card muted small">'+L.length+' goal'+(L.length===1?'':'s')+'</div>' : L.length ? L.map(g => '<div class="aGoal">'+who(g)+goalCard(g)+'</div>').join("") : '<div class="card muted small">'+empty+'</div>'); };
+  const msgSec = () => { let x = '<div class="sect" id="act-msg"><h2>Messages'+(unread ? ' <span class="pill l">'+unread+' unread</span>' : '')+'</h2>'+mover("msg")+(NET_ON() && !ACT_REORDER ? '<button class="btn sm ghost" data-act="goInbox">Open inbox</button><button class="btn red sm" data-act="msgNew">✏️ New</button>' : '')+'</div>';
+    if (ACT_REORDER) return x + '<div class="card muted small">Urgent messages first, then the most recent.</div>';
+    if (!NET_ON()) return x + '<div class="card muted small">'+(LIVE_NET ? 'Sign in to send and read messages with your coaches, players, parents and trainers. <button class="btn sm red" data-act="signIn">Sign in</button>' : 'Messages work in the app and on the website when you\'re signed in.')+'</div>';
+    inboxLoad(false); const L = (INBOX.list||[]).filter(m => m.box === "in");
     const urgent = L.filter(m => m.urgent && !m.read_at).sort((a,b) => String(b.created_at).localeCompare(String(a.created_at)));
     const recent = L.filter(m => !urgent.includes(m)).sort((a,b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0,5);
-    h += (urgent.length || recent.length) ? '<div class="card mList">'+urgent.concat(recent).map(msgRow).join("")+'</div>' : '<div class="card muted small">'+(INBOX.at ? 'No messages yet.' : 'Loading…')+'</div>'; }
+    return x + ((urgent.length || recent.length) ? '<div class="card mList">'+urgent.concat(recent).map(msgRow).join("")+'</div>' : '<div class="card muted small">'+(INBOX.at ? 'No messages yet.' : 'Loading…')+'</div>'); };
+  const SEC = {short:() => goalSec("short","⚡ Short Term Goals","Goals for the next few weeks, like 100 free throws a day or 8 points a game."), long:() => goalSec("long","🏔 Long Term Goals","Season or year goals, like 45% from the field or making varsity."), msg:msgSec};
+  order.forEach(k => { h += SEC[k](); });
   return h;
 }
 function vTeam(c){
@@ -2239,7 +2402,7 @@ function vLive(c){
   const recHTML = (()=>{ const rec = (g.ev||[]).slice(-5).reverse(), fl = rec.length ? scoreFlow(g) : {};
     return '<div class="lvRecent"><div class="lvRhead"><b>Last 5 plays</b>'+(rec.length?'<button class="lnk" data-act="livePage" data-p="shots">See all ›</button>':'')+'</div><div class="lvRlist">'+
       (rec.length ? rec.map((e,i)=>{ const f = fl[e.id], col = isMade(e) ? (e.side==="opp"||STAT[e.k]?.opp ? "#ff6b70" : "#22c55e") : isMiss(e) ? "#ff9a9d" : "";
-        return '<button class="lvR'+(i===0?' newest':'')+'" '+(ro?'':'data-act="editPlay" data-gid="'+c.id+'" data-eid="'+e.id+'"')+'><span class="q">'+perLabel(g,e.q||1)+(e.t!=null?' '+mmss(e.t):'')+'</span><span class="d'+(hotAt(g,e).length?' hasHot':'')+'"'+(col?' style="color:'+col+'"':'')+'>'+esc(evDesc(g,e))+(()=>{ const sf = statSoFar(g,e); if (!sf) return ''; const [a,b2] = sf.split("|"); return ' <span class="sf">('+esc(a)+(b2?'<span class="sfp"> · '+esc(b2)+'</span>':'')+')</span>'; })()+hotBadge(hotAt(g,e), true)+'</span>'+(f&&f.pts?'<span class="sc">'+f.us+'-'+f.them+'</span>':'')+(ro?'':'<span class="pen">✎</span>')+'</button>'; }).join("")
+        return '<button class="lvR'+(i===0?' newest':'')+'" '+(ro?'':'data-act="editPlay" data-gid="'+c.id+'" data-eid="'+e.id+'"')+'><span class="q">'+perLabel(g,e.q||1)+(e.t!=null?' '+mmss(e.t):'')+'</span><span class="d'+(hotAt(g,e).length?' hasHot':'')+'"'+(col?' style="color:'+col+'"':'')+'><span class="dt">'+esc(evDesc(g,e))+'</span>'+(()=>{ const sf = statSoFar(g,e); if (!sf) return ''; const [a,b2] = sf.split("|"); return '<span class="sf">('+esc(a)+(b2?'<span class="sfp"> · '+esc(b2)+'</span>':'')+')</span>'; })()+hotBadge(hotAt(g,e), true)+'</span>'+(f&&f.pts?'<span class="sc">'+f.us+'-'+f.them+'</span>':'')+(ro?'':'<span class="pen">✎</span>')+'</button>'; }).join("")
       : '<div class="lvREmpty">Plays you enter show up here</div>')+'</div></div>'; })();
   const dual = isDual(g);
   const ourBlock = () => {
@@ -2706,7 +2869,7 @@ function promptHTML(g, t){
       '<text x="250" y="440" text-anchor="middle" fill="#e9dcc8" fill-opacity=".35" font-size="22" font-family="Oswald,sans-serif">3PT ZONE</text>'+
       '<text x="250" y="250" text-anchor="middle" fill="#e9dcc8" fill-opacity=".35" font-size="22" font-family="Oswald,sans-serif">2PT</text>'+
       courtLines()+'<g opacity=".35">'+shotMarks(others)+'</g></svg></div></div>'; }
-  if (prompt.type === "ast") return '<div class="prompt"><b>Assisted by?</b><div class="chks">'+ps.map(p=>'<button class="chk" data-act="pAst" data-pid="'+p.id+'">#'+esc(p.num)+' '+esc(pShort(p))+'</button>').join("")+'<button class="chk" data-act="pDone">No assist</button></div></div>';
+  if (prompt.type === "ast") return '<div class="prompt"><b class="astQ">Assisted by?</b><div class="astList">'+ps.map(p=>'<button class="astRow" data-act="pAst" data-pid="'+p.id+'"><span class="n">#'+esc(p.num)+'</span><span class="nm">'+esc([p.first,p.last].filter(Boolean).join(" ")||pShort(p)||"Player")+'</span></button>').join("")+'<button class="astRow none" data-act="pDone"><span class="nm">No assist</span></button></div></div>';
   if (prompt.type === "reb") { const all = (t.players||[]).filter(p => oc.includes(p.id));
     return '<div class="prompt"><b>Rebound?</b><div class="chks">'+all.map(p=>'<button class="chk" data-act="pReb" data-pid="'+p.id+'">#'+esc(p.num)+' '+esc(pShort(p))+'</button>').join("")+'<button class="chk" data-act="pDone">'+esc(g.opp)+' / none</button></div></div>'; }
   return "";
@@ -3993,6 +4156,7 @@ function vSettings(){
   (LIVE_NET ? '<div class="sect"><h2>Account</h2></div>'+accountCard() : '')+
   '<div class="sect"><h2>Access level (demo)</h2></div><div class="card"><p class="muted small" style="margin-top:0">Preview what each role can do. In the store app this comes from each person\'s sign-in.</p><div class="chks">'+ROLES.map(([k,l])=>'<button class="chk '+(myRole()===k?"on":"")+'" data-act="setRole" data-r="'+k+'">'+l+'</button>').join("")+'</div><p class="small" style="margin:10px 0 0">'+esc(ROLES.find(r=>r[0]===myRole())[2])+'</p></div>'+
   '<div class="sect"><h2>Plans</h2></div><button class="card item" data-act="go" data-v="plans" style="width:100%"><div class="av" style="background:var(--red);border-color:transparent">$</div><div class="grow"><div style="font-weight:700">Plans &amp; pricing</div><div class="muted small">Free (3 games), General (30 games), Pro (300 games, 10 teams) and organization plans</div></div>'+I.chev+'</button>'+
+  '<div class="sect"><h2>Appearance</h2></div><div class="card"><div class="row" style="gap:12px;flex-wrap:wrap"><div class="grow"><div style="font-weight:600">Background</div><div class="muted small">Black or white, on this device</div></div><div class="seg themeSeg"><button class="'+(P.theme!=="light"?"on":"")+'" data-act="setTheme" data-v="dark">⚫ Black</button><button class="'+(P.theme==="light"?"on":"")+'" data-act="setTheme" data-v="light">⚪ White</button></div></div></div>'+
   '<div class="sect"><h2>Tracking</h2></div><div class="card" style="padding:4px 16px">'+
   sw("prompts","Smart prompts","Ask for the assist after a make and the rebound after a miss")+
   sw("shots","Shot chart","Tap the court to log where each field goal was taken")+
@@ -4252,6 +4416,10 @@ document.addEventListener("click", async ev => {
     case "close": closeModal(); break;
     case "back": back(); break;
     case "root": root(d.v); break;
+    case "setTheme": P.theme = d.v === "light" ? "light" : "dark"; savePrefs(); applyTheme(); render(); break;
+    case "actReorder": ACT_REORDER = !ACT_REORDER; render(); break;
+    case "actMove": { const o = actOrder(), i = o.indexOf(d.k), j = i + (+d.d); if (j < 0 || j >= o.length) break; [o[i], o[j]] = [o[j], o[i]]; S.settings.actOrder = {order:o}; persist("settings", "actOrder"); render(); break; }
+    case "actReset": S.settings.actOrder = {order:ACT_DEF.slice()}; persist("settings", "actOrder"); render(); break;
     case "jump": { const t = document.getElementById(d.v); if (t) t.scrollIntoView({behavior:"smooth", block:"start"}); break; }
     case "newTeam": teamForm(); break;
     case "editTeam": teamForm(d.id); break;
