@@ -1592,9 +1592,9 @@ function wSeason(tid){
   const t = S.teams[tid], se = seasonOf(tid), pk = dashPick(tid); if (!t || !pk.seasons.length) return '';
   const head = '<div class="sect"><h2>'+(se.sk === pk.cur ? 'Current season' : se.sk === "all" ? 'All seasons' : 'Season')+'</h2><button class="btn sm ghost" data-act="openTeam" data-id="'+tid+'" data-tab="season">Season stats</button></div>'+'';
   if (!se.games.length) return head+'<div class="card muted small">No finished games in this season yet. Stats appear here as games are finished.</div>';
-  const s = teamSummary(se.games), tot = lines(t, se.games).tot, n = se.games.length;
+  const imp = !!(t.imported && t.imported.rows) && (se.sk === pk.cur || se.sk === "all"), s = teamSummary(se.games), tot = lines(t, se.games, imp).tot, n = Math.max(1, tot.gp || se.games.length);
   return head+
-    '<div class="muted small" style="margin:-4px 2px 8px">'+esc(t.name)+' · '+esc(se.label)+' · '+n+' game'+(n===1?'':'s')+'</div>'+
+    '<div class="muted small" style="margin:-4px 2px 8px">'+esc(t.name)+' · '+esc(se.label)+' · '+n+' game'+(n===1?'':'s')+(imp ? ' · includes '+esc(t.imported.label||"imported totals") : '')+'</div>'+
     '<div class="sTiles">'+[[s.overall,"Record"],[one(s.ppg),"PPG"],[one((tot.or+tot.dr)/n),"RPG"],[one(tot.as/n),"APG"],[one(tot.st/n),"SPG"],[pct(tot.fgm,tot.fga),"FG%",tot.fgm+"-"+tot.fga],[pct(tot.tpm,tot.tpa),"3PT%",tot.tpm+"-"+tot.tpa],[one(s.papg),"Opp PPG"]].map(([v,k,sub],i) => '<div class="sTile'+(i===0?' rec':'')+'"'+tipA(k)+'><div class="v">'+v+'</div><div class="k">'+k+'</div>'+(sub?'<div class="s">'+sub+'</div>':'')+'</div>').join("")+'</div>';
 }
 const LEAD_STATS = [["pts","Scorers","points",t=>t.pts],["reb","Rebounders","rebounds",t=>t.or+t.dr],["or","Off. rebounds","offensive rebounds",t=>t.or],["dr","Def. rebounds","defensive rebounds",t=>t.dr],["as","Assists","assists",t=>t.as],["st","Steals","steals",t=>t.st],["bk","Blocks","blocks",t=>t.bk],["tpm","3-pointers","3-pointers made",t=>t.tpm],["ftm","Free throws","free throws made",t=>t.ftm],["fgm","Field goals","field goals made",t=>t.fgm],["to","Turnovers","turnovers",t=>t.to],["hu","Hustle","hustle plays",t=>t.hu||0]];
@@ -1605,7 +1605,7 @@ function wLeaders(tid){
   const cur0 = curSeasonKey(tid), cur = seasons.some(x => x.k === cur0) ? cur0 : seasonKey(fin[0]), sk = c.lseason === "all" ? "all" : seasons.some(x => x.k === c.lseason) ? c.lseason : cur;
   const games = sk === "all" ? fin : fin.filter(g => gYear(g)+"|"+gSeason(g) === sk), sLabel = sk === "all" ? "All seasons" : (seasons.find(x => x.k === sk)||{}).label || se.label;
   const val = r => avg ? f(r.s)/(r.s.gp||1) : f(r.s);
-  const rows = lines(t, games).rows.filter(r => r.s.gp && f(r.s)).sort((a,b) => val(b)-val(a)).slice(0,10);
+  const rows = lines(t, games, !!(t.imported && t.imported.rows) && (sk === cur || sk === "all")).rows.filter(r => r.s.gp && f(r.s)).sort((a,b) => val(b)-val(a)).slice(0,10);
   let h = '<div class="sect"><h2>Team leaders</h2><div class="seg" style="padding:3px"><button class="'+(avg?"on":"")+'" data-act="dashLm" data-m="avg" style="padding:5px 10px">Per game</button><button class="'+(avg?"":"on")+'" data-act="dashLm" data-m="tot" style="padding:5px 10px">Total</button></div></div>'+
     '<div class="lsPick"><label class="lsSel"><span>Stat</span><select id="lsStat">'+ST.map(x => '<option value="'+x[0]+'"'+(x === L ? ' selected' : '')+'>'+x[1]+'</option>').join("")+'</select></label>'+
     '<label class="lsSel"><span>Season</span><select id="lsSeason">'+seasons.map(x => '<option value="'+esc(x.k)+'"'+(x.k === sk ? ' selected' : '')+'>'+esc(x.label)+(x.k === cur ? ' (current)' : '')+'</option>').join("")+(seasons.length > 1 ? '<option value="all"'+(sk === "all" ? ' selected' : '')+'>All seasons</option>' : '')+'</select></label></div>';
@@ -1613,7 +1613,7 @@ function wLeaders(tid){
   const mx = Math.max(...rows.map(val)) || 1;
   h += '<div class="card wBars" role="img" aria-label="'+esc(t.name+' '+L[2]+' '+(avg?'per game':'total')+', '+sLabel)+'">'+rows.map((r, i) => { const v = val(r), w = Math.max(2, v/mx*100);
     return '<div class="wBar'+(i === 0 ? ' top' : '')+'" title="'+esc((r.p.num?'#'+r.p.num+' ':'')+(pShort(r.p)||'Player')+': '+one(f(r.s)/(r.s.gp||1))+' '+L[2]+' per game · '+f(r.s)+' in '+r.s.gp+' game'+(r.s.gp===1?'':'s'))+'"><div class="wbN">'+(r.p.num?'<span class="muted">#'+esc(r.p.num)+'</span> ':'')+esc(pShort(r.p)||'Player')+'</div><div class="wbT"><i style="width:'+w.toFixed(1)+'%"></i></div><div class="wbV">'+(avg ? one(v) : v)+'</div>'+(()=>{ const g = r.s.gp||1, q = x => avg ? one(x/g) : x, per = avg ? "per game" : "total"; return '<div class="stks wbS">'+stk("PTS", q(r.s.pts), per)+stk("REB", q(r.s.or+r.s.dr), per)+stk("STL", q(r.s.st), per)+stk("AST", q(r.s.as), per)+'</div>'; })()+'</div>'; }).join("")+
-    '<div class="muted small" style="margin-top:6px">'+esc(t.name)+' · '+esc(sLabel)+' · '+games.length+' game'+(games.length===1?'':'s')+' · '+L[2]+' '+(avg?'per game':'total')+(L[0] === "to" ? ' (lower is better)' : '')+'</div></div>';
+    '<div class="muted small" style="margin-top:6px">'+esc(t.name)+' · '+esc(sLabel)+' · '+(()=>{ const n = (t.imported && t.imported.rows && (sk === cur || sk === "all")) ? Math.max(games.length, t.imported.games||0) : games.length; return n+' game'+(n===1?'':'s'); })()+' · '+L[2]+' '+(avg?'per game':'total')+(L[0] === "to" ? ' (lower is better)' : '')+'</div></div>';
   return h;
 }
 function dashCustModal(){ const c = DASHC; modal('<h3>Customize your dashboard</h3><p class="muted small" style="margin-top:0">Pick what shows on your home page and the order it appears in.</p>'+
