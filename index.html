@@ -1559,8 +1559,11 @@ document.addEventListener("change", e => { const id = e.target && e.target.id; i
   else { const tid = dashTeam(); c.dAt = tid ? lastStarted(tid).at : 0; if (id === "dsSeason") { c.dseason = v; c.dgame = ""; } else c.dgame = v; }
   dashSaveCfg(c); render(); });
 // the season of the game most recently started or added (live or finished) is the dashboard's current season
-const seasonKey = g => gYear(g)+"|"+gSeason(g);
-const seasonLabel = g => [gYear(g), gSeason(g)].filter(Boolean).join(" · ") || "No season";
+// the dashboard's season is the school year: Fall League and Regular season in 2026/2027 count together,
+// and a game marked just "2026" joins 2026/2027 when it was played from August on (or 2025/2026 before August)
+function seasonKey(g){ const y = gYear(g); if (!/^\d{4}$/.test(y)) return y; const Y = +y, ys = new Set(teamGames(g.teamId).map(gYear)), m = +(String(g.date||"").slice(5,7)) || 0;
+  if (m >= 8 && ys.has(Y+"/"+(Y+1))) return Y+"/"+(Y+1); if (m && m < 8 && ys.has((Y-1)+"/"+Y)) return (Y-1)+"/"+Y; return y; }
+function seasonLabel(g){ const k = seasonKey(g); if (!k) return "No year set"; const names = [...new Set(teamGames(g.teamId).filter(x => seasonKey(x) === k).sort((a,b) => String(a.date||"").localeCompare(String(b.date||""))).map(gSeason).filter(Boolean))]; return k+(names.length ? " · "+names.join(" + ") : ""); }
 function lastStarted(tid){ const L = teamGames(tid).sort((a,b) => (b.created||0)-(a.created||0) || String(b.date||"").localeCompare(String(a.date||""))); return {g:L[0]||null, at:L.length ? (L[0].created||0) : 0}; }
 function curSeasonKey(tid){ const l = lastStarted(tid).g; if (l) return seasonKey(l); const f = finGames(tid)[0]; return f ? seasonKey(f) : ""; }
 function dashSeasons(tid){ const out = [], cur = curSeasonKey(tid); teamGames(tid).sort((a,b) => String(b.date||"").localeCompare(String(a.date||"")) || (b.created||0)-(a.created||0)).forEach(g => { const k = seasonKey(g); if (!out.some(x => x.k === k)) out.push({k, label:seasonLabel(g)}); });
@@ -1601,9 +1604,9 @@ const LEAD_STATS = [["pts","Scorers","points",t=>t.pts],["reb","Rebounders","reb
 function wLeaders(tid){
   const t = S.teams[tid], se = seasonOf(tid); if (!t || !finGames(tid).length) return '';
   const c = dashCfg(), avg = c.lm !== "tot", ST = LEAD_STATS.filter(x => x[0] !== "hu" || hustleOn()), L = ST.find(x => x[0] === c.ls) || ST[0], f = L[3];
-  const fin = finGames(tid), seasons = []; fin.forEach(g => { const k = gYear(g)+"|"+gSeason(g); if (!seasons.some(x => x.k === k)) seasons.push({k, label:[gYear(g), gSeason(g)].filter(Boolean).join(" · ") || "No season"}); });
+  const fin = finGames(tid), seasons = []; fin.forEach(g => { const k = seasonKey(g); if (!seasons.some(x => x.k === k)) seasons.push({k, label:seasonLabel(g)}); });
   const cur0 = curSeasonKey(tid), cur = seasons.some(x => x.k === cur0) ? cur0 : seasonKey(fin[0]), sk = c.lseason === "all" ? "all" : seasons.some(x => x.k === c.lseason) ? c.lseason : cur;
-  const games = sk === "all" ? fin : fin.filter(g => gYear(g)+"|"+gSeason(g) === sk), sLabel = sk === "all" ? "All seasons" : (seasons.find(x => x.k === sk)||{}).label || se.label;
+  const games = sk === "all" ? fin : fin.filter(g => seasonKey(g) === sk), sLabel = sk === "all" ? "All seasons" : (seasons.find(x => x.k === sk)||{}).label || se.label;
   const val = r => avg ? f(r.s)/(r.s.gp||1) : f(r.s);
   const rows = lines(t, games, !!(t.imported && t.imported.rows) && (sk === cur || sk === "all")).rows.filter(r => r.s.gp && f(r.s)).sort((a,b) => val(b)-val(a)).slice(0,10);
   let h = '<div class="sect"><h2>Team leaders</h2><div class="seg" style="padding:3px"><button class="'+(avg?"on":"")+'" data-act="dashLm" data-m="avg" style="padding:5px 10px">Per game</button><button class="'+(avg?"":"on")+'" data-act="dashLm" data-m="tot" style="padding:5px 10px">Total</button></div></div>'+
