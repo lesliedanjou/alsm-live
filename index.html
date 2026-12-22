@@ -980,6 +980,36 @@ body.light .cLines{stroke:#5b4a36;stroke-opacity:.9}body.light .cLines circle[st
 @media (min-width:700px) and (min-height:521px){ .lvRlist{height:calc(5 * 26px)} }
 @media (max-height:520px) and (min-width:700px){ .lvWho{height:26px} .lvRlist{height:26px} }
 body.live .toast{max-width:min(92vw,520px)}
+
+/* 3.17 live layout: teams header, score/clock row, play area, then tools and page tabs at the bottom (left column on wide screens); nothing moves */
+html:has(body.live){overflow:hidden;overscroll-behavior:none;height:100%}
+body.live{position:fixed;inset:0;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
+.lv .lvPlayers,.lv .lvPage,.lv .lvPlays,.lv .lvPanelBody,.lv .oppGrid{overscroll-behavior:contain}
+.lvTeams{display:flex;align-items:center;gap:6px;flex:none;height:36px}
+.lvVs{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;font-family:Oswald,Impact,sans-serif;font-size:17px;text-transform:uppercase;letter-spacing:.02em}
+.lvVs b{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.lvVs .tB{color:#ff8a8e}
+.lvVs .vs{flex:none;font-size:12px;color:var(--muted);text-transform:lowercase}
+.lvHead{grid-template-columns:1fr auto 1fr}
+.lv .lvPages{margin-top:auto}
+@media (min-width:700px){
+  .lvTeams{height:40px} .lvVs{font-size:21px}
+  .lvHead{grid-template-columns:1fr auto 1fr}
+  .lv.track{grid-template-rows:auto auto minmax(0,1fr) auto auto}
+  .lv.track .lvTeams{grid-column:1/-1;grid-row:1}
+  .lv.track .lvHead{grid-column:1/-1;grid-row:2}
+  .lv.track .lvPlayers{grid-column:1;grid-row:3}
+  .lv.track .lvTools{grid-column:1;grid-row:4}
+  .lv.track .lvPages{grid-column:1;grid-row:5;margin-top:0}
+  .lv.track .lvPad{grid-column:2;grid-row:3/6}
+}
+body.light .lvVs .tB{color:var(--red)}
+.lv .pbtn .ln,.lv .pbtn .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.lv #courtGrid,.lv #benchGrid,.lv #inactiveGrid,.lv .oppGrid,.lv .oppCourt,.lv .oppBench{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+.lv .pbtn{min-width:0}
+@media (max-width:699px){ .lv .lvPad{overflow:hidden} }
+@media (max-width:699px) and (max-height:700px){ .lv .huAdd{display:none} }
+@media (max-width:699px) and (max-height:600px){ .lvRecent.mob{display:none} }
 </style>
 <style>[data-act="copyViewLink"]{display:none!important}</style>
 </head>
@@ -1407,7 +1437,7 @@ let LWS_STOP = null;
 function liveDisconnect(){ if (LWS_STOP) LWS_STOP(); clearTimeout(LWS_T); clearInterval(LPOLL); try { LWS && LWS.close(); } catch(e) {} LWS = null; LWS_STOP = null; }
 
 /* ---------- accounts: optional sign-in, cloud copy of your data ---------- */
-const APP_VERSION = "3.16";
+const APP_VERSION = "3.18";
 const AUTH_KEY = "alsm-auth", SYNC_COLLS = ["teams","games","orgs","settings"];
 let AUTH = null; try { AUTH = JSON.parse(localStorage.getItem(AUTH_KEY) || "null"); } catch(e) {}
 function authSave(){ try { AUTH ? localStorage.setItem(AUTH_KEY, JSON.stringify(AUTH)) : localStorage.removeItem(AUTH_KEY); } catch(e) {} }
@@ -2285,6 +2315,13 @@ function evDesc(g, e){ const t = S.teams[g.teamId] || {players:[]};
   if (e.side==="opp") { const o = (g.oppPlayers||[]).find(x=>x.id===e.p); return g.opp+" #"+(o?o.num:"?")+" · "+(STAT[e.k]?.l||e.k); }
   if (!e.p) return g.opp+" · "+(STAT[e.k]?.l||"").replace("Opponent ","");
   const p = (t.players||[]).find(x=>x.id===e.p); return "#"+(p?p.num:"?")+(p&&pShort(p)?" "+pShort(p):"")+" · "+(STAT[e.k]?.l||e.k); }
+function foulNote(g, e){ // after a personal or team foul: that player's fouls and the team's fouls this quarter/half
+  if (!g || !e || e.k!=="pf") return ""; const side = e.side==="opp" ? "opp" : "us", r = gRules(g), tf = teamFouls(g, side), t = S.teams[g.teamId] || {};
+  let out = "";
+  if (e.p) { const n = (g.ev||[]).filter(x => x.k==="pf" && x.p===e.p && (x.side==="opp") === (side==="opp")).length; out += " · "+n+" foul"+(n===1?"":"s"); }
+  out += " · Team fouls: "+tf+" this "+winLabel(g, r.fPer);
+  if (tf >= r.fN) out += " · "+(side==="opp" ? (t.name||"Your team") : g.opp)+" in the bonus";
+  return out; }
 function closeModal(){ $("#modal").innerHTML = ""; }
 function modal(html){ $("#modal").innerHTML = '<div class="ov" data-act="ovclose"><div class="sheet" role="dialog">'+html+'</div></div>'; const f = $("#modal input:not([type=hidden])"); if (f && window.innerWidth>700) f.focus(); }
 function confirmBox(title, msg, okLabel, fn){
@@ -3165,24 +3202,26 @@ function vLive(c){
     return '<button class="pbtn '+(kind==="bench"?"bench":"court")+(sel===p.id&&!subMode?" sel":"")+'" data-act="pick" data-pid="'+p.id+'"'+(ro?' disabled':'')+'><span class="ord">'+(kind==="bench"?ordinal(i+6):'')+'</span><div class="n">'+esc(p.num)+'</div><div class="nm">'+esc(pShort(p))+'</div><div class="ln">'+ln.pts+'p '+(ln.or+ln.dr)+'r '+ln.as+'a'+(ln.pf?' · '+ln.pf+'f':'')+'</div></button>'; };
   let h = '<div class="lv'+(livePage==="track"?" track":"")+(benchMore||oppMore?" more":"")+'">';
   // ----- header: back · our score · clock · their score · menu
-  h += '<div class="lvHead"><button class="iconbtn sm" data-act="back" aria-label="Back">'+I.back+'</button>'+
-    '<div class="lvSide"><div class="tn">'+esc(t.name)+'</div><div class="pts">'+us+'</div>'+sideMeta(g, "us", ro)+'</div>'+
+  h += '<div class="lvTeams"><button class="iconbtn sm" data-act="back" aria-label="Back">'+I.back+'</button>'+
+    '<div class="lvVs"><b class="tA">'+esc(t.name)+'</b><span class="vs">vs</span><b class="tB">'+esc(g.opp)+'</b></div>'+
+    '<button class="iconbtn sm" data-act="liveMenu" aria-label="More">⋯</button></div>';
+  h += '<div class="lvHead">'+
+    '<div class="lvSide"><div class="pts" aria-label="'+esc(t.name)+' score">'+us+'</div>'+sideMeta(g, "us", ro)+'</div>'+
     '<div class="lvClock"><div class="row" style="gap:6px;justify-content:center"><button class="perBtn" data-act="'+(ro?"none":"periodMenu")+'">'+perLabel(g, per)+(ro?'':' ▾')+'</button><button class="gtime" id="gclock" data-act="'+(ro||g.clockOn?"none":"setTime")+'" aria-label="Game clock">'+mmss(Math.ceil(remSecs(g)))+'</button></div>'+
       (ro?'':'<button class="bigclock '+(g.clockOn?"stop":"go")+'" data-act="clock" aria-label="'+(g.clockOn?"Stop":"Start")+' the game clock">'+(g.clockOn?I.pause:I.play)+'<span>'+(g.clockOn?"STOP":"START")+'</span></button>')+'</div>'+
-    '<div class="lvSide"><div class="tn">'+esc(g.opp)+'</div><div class="pts">'+them+'</div>'+sideMeta(g, "opp", ro)+'</div>'+
-    '<button class="iconbtn sm" data-act="liveMenu" aria-label="More">⋯</button></div>';
+    '<div class="lvSide"><div class="pts" aria-label="'+esc(g.opp)+' score">'+them+'</div>'+sideMeta(g, "opp", ro)+'</div></div>';
   const shotsN = (g.ev||[]).filter(e=>e.x!=null && e.side!=="opp").length, needN = ro ? 0 : (g.ev||[]).filter(e=>STAT[e.k]?.fg && e.side!=="opp" && e.x==null).length;
-  h += '<div class="lvPages" role="tablist">'+[["track","1 · Track"],["stats","2 · Live stats"],["shots","3 · Shot chart"+(shotsN?" ("+shotsN+")":"")+(needN?" ●":"")]].map(([k,l])=>'<button role="tab" class="'+(livePage===k?"on":"")+'" data-act="livePage" data-p="'+k+'">'+l+'</button>').join("")+
+  const pagesH = '<div class="lvPages" role="tablist">'+[["track","1 · Track"],["stats","2 · Live stats"],["shots","3 · Shot chart"+(shotsN?" ("+shotsN+")":"")+(needN?" ●":"")]].map(([k,l])=>'<button role="tab" class="'+(livePage===k?"on":"")+'" data-act="livePage" data-p="'+k+'">'+l+'</button>').join("")+
     (() => { const L = g.link && glUrl(g.link.url); return L ? '<a class="lvVc lvLink" href="'+esc(L)+'" target="_blank" rel="noopener noreferrer" title="'+esc(g.link.label||"Game link")+'">🔗 '+esc(g.link.label||"Link")+'</a>' : (ro ? '' : '<button class="lvVc lvLink" data-act="gameLink" data-gid="'+esc(c.id)+'" title="Add a game link">🔗 Link</button>'); })()+
     ((FOLLOW || viewOnly) ? '' : (() => { const vc = vcFind(g.teamId, "game", c.id); return '<button class="lvVc'+(vc && vc.on ? ' on' : '')+'" data-act="viewCode" data-tid="'+esc(g.teamId)+'" data-type="game" data-key="'+esc(c.id)+'" data-gid="'+esc(c.id)+'" title="View-only code for this game">👁'+(vc ? ' '+esc(vc.code) : ' Code')+'</button>'; })())+'</div>';
-  if (livePage === "stats") return h + '<div class="lvPage" data-swipe="1">'+liveStats(g, t).replace('<div class="sect"><h2>Live Stats</h2><span class="muted small">updates as you tap</span></div>','')+'<p class="muted small" style="text-align:center;margin:10px 0 0">Swipe or tap 1 · Track to keep scoring</p></div></div>';
+  if (livePage === "stats") return h + '<div class="lvPage" data-swipe="1">'+liveStats(g, t).replace('<div class="sect"><h2>Live Stats</h2><span class="muted small">updates as you tap</span></div>','')+'<p class="muted small" style="text-align:center;margin:10px 0 0">Swipe or tap 1 · Track to keep scoring</p></div>'+pagesH+'</div>';
   if (livePage === "shots") { const shots = (g.ev||[]).filter(e=>e.x!=null && e.side!=="opp");
     let edH = shotEditor(g, !ro); const selM = edH.match(/<label class="perSel">[\s\S]*?<\/label>/), rowSel = selM ? selM[0].replace('class="perSel"','class="perSel inRow"') : '';
     if (selM) edH = edH.replace(selM[0], selM[0].replace('class="perSel"','class="perSel inEd"'));
     return h + '<div class="lvPage shots" data-swipe="1"><div class="lvShotWrap"><div class="card court'+(P.hideChart && !shotEdit?' collapsed':'')+'"><div class="pbTitleRow"><div class="pbTitle">Shot chart</div>'+rowSel+'<button class="chartHide" data-act="toggleChart" aria-expanded="'+!P.hideChart+'">'+(P.hideChart?'Show chart ▾':'Hide chart ▴')+'</button></div>'+edH+'</div>'+
-      '<div class="lvPlays"><div class="card plays" style="padding:0 12px 4px;max-height:none">'+playsHTML(g,t,{gid:c.id,ro,title:"Play-by-play"})+'</div></div></div></div></div>'; }
+      '<div class="lvPlays"><div class="card plays" style="padding:0 12px 4px;max-height:none">'+playsHTML(g,t,{gid:c.id,ro,title:"Play-by-play"})+'</div></div></div></div>'+pagesH+'</div>'; }
   // ----- tools
-  h += '<div class="lvTools"><div class="seg mini'+(isDual(g)?' dualHide':'')+'"><button class="'+(liveSide==="us"?"on":"")+'" data-act="side" data-s="us">'+esc(t.name.length>12?orgInitials(t.name):t.name)+'</button><button class="'+(liveSide==="opp"?"on":"")+'" data-act="side" data-s="opp">'+esc(g.opp.length>12?orgInitials(g.opp):g.opp)+'</button></div>'+
+  const toolsH = '<div class="lvTools"><div class="seg mini'+(isDual(g)?' dualHide':'')+'"><button class="'+(liveSide==="us"?"on":"")+'" data-act="side" data-s="us">'+esc(t.name.length>12?orgInitials(t.name):t.name)+'</button><button class="'+(liveSide==="opp"?"on":"")+'" data-act="side" data-s="opp">'+esc(g.opp.length>12?orgInitials(g.opp):g.opp)+'</button></div>'+
     (ro?'':(dict?'<button class="tool'+(vOn?" rec":"")+'" data-act="voice" aria-label="Voice entry">'+(vOn?'<span class="vdot"></span>':'🎤')+'<span>'+(vOn?'Stop':'Voice')+'</span></button>':'')+
       (vOn?'<button class="tool chartTgl'+(P.voiceShots?" on":"")+'" data-act="voiceShots" aria-pressed="'+(P.voiceShots?"true":"false")+'" aria-label="Pop-up shot chart for voice shots">🏀<span>Chart '+(P.voiceShots?'On':'Off')+'</span></button>':'')+
       '<button class="tool'+(subMode?" on":"")+'" data-act="subMode">'+I.swap+'<span>'+(subMode?'Done':'Subs')+'</span></button>'+
@@ -3249,7 +3288,7 @@ function vLive(c){
   else if (!ro && canEdit()) h += '<button class="huAdd" data-act="hustleCfg">⚡ Hustle plays: Off · turn on</button>';
   if (prompt) h += '<div class="lvOver">'+promptHTML(g, t)+'</div>';
   h += '</div>';
-  h += '</div></div>';
+  h += '</div>'+toolsH+pagesH+'</div>';
   return h;
 }
 let lineupOpen = false, panelTab = "stats", livePage = "track", benchMore = false, oppMore = false;
@@ -4641,6 +4680,7 @@ async function voiceHeard(text){
   if (!acts.length && text.trim().split(/\s+/).length >= 2) acts = await voiceAI(text, g);
   voicePrompt = null;
   const did = acts.map(a => voiceDo(a, c.id, text)).filter(x => x.txt);
+  did.forEach(x => { const fe = x.eid && (g.ev||[]).find(y => y.id===x.eid); if (fe && fe.k==="pf") x.txt += foulNote(g, fe); });
   voiceLog.unshift({said: text.trim(), did: did.length ? did.map(x=>x.txt).join(" · ") : "Didn't catch a stat — try “14 three made”"});
   voiceLog = voiceLog.slice(0, 4);
   const lastStat = did.filter(x => x.eid).at(-1);
@@ -5931,14 +5971,14 @@ document.addEventListener("click", async ev => {
     case "subMode": subMode = !subMode; prompt = null; sel = null; render(); break;
     case "stat": {
       if (!sel) return; const k = d.k, pid = sel;
-      if (pid.startsWith("o_")) { addEv(c.id, k, pid, {side:"opp"}); prompt = null; if (!P.keepSel) sel = null; const g0 = S.games[c.id], eo = g0.ev[g0.ev.length-1]; toast(evDesc(g0, eo)+" ✓", eo.id); render(); break; }
+      if (pid.startsWith("o_")) { addEv(c.id, k, pid, {side:"opp"}); prompt = null; if (!P.keepSel) sel = null; const g0 = S.games[c.id], eo = g0.ev[g0.ev.length-1]; toast(evDesc(g0, eo)+" ✓"+foulNote(g0, eo), eo.id); render(); break; }
       const e = addEv(c.id, k, pid);
       const s = STAT[k]; prompt = null;
       const follow = s.fg && s.pts ? {type:"ast", p:pid} : (s.fg || k==="fx") && !s.pts ? {type:"reb", p:pid} : null;
       if (s.fg && P.shots) { prompt = {type:"shot", eid:e.id, p:pid, after:follow}; }
       else if (follow && P.prompts) prompt = follow;
       if (!prompt && !P.keepSel) sel = null;
-      toast(evDesc(S.games[c.id], e)+" ✓", e.id); render(); break; }
+      toast(evDesc(S.games[c.id], e)+" ✓"+foulNote(S.games[c.id], e), e.id); render(); break; }
     case "skipShot": nextPrompt(); break;
     case "pAst": { const e = addEv(c.id, "as", d.pid); toast(evDesc(S.games[c.id], e)+" ✓", e.id); } prompt = null; if (!P.keepSel) sel = null; render(); break;
     case "pReb": { const e = addEv(c.id, "or", d.pid); toast(evDesc(S.games[c.id], e)+" ✓", e.id); prompt = null; if (!P.keepSel) sel = null; render(); break; }
@@ -6040,7 +6080,7 @@ document.addEventListener("click", async ev => {
       if (tl.left <= 0) { toast(nm+" has no timeouts left this "+winLabel(g, gRules(g).toPer)); break; }
       if (g.clockOn) stopClock(g); const e = addEv(c.id, "tmo", null, side==="opp" ? {side:"opp"} : {}); persist("games", c.id); render();
       toast("Timeout "+nm+" · "+(tl.left-1)+" left — clock stopped", e && e.id); break; }
-    case "oppFoul": { const g = S.games[c.id]; if (!g || !canEdit()) break; const e = addEv(c.id, "pf", null, {side:"opp"}); render(); toast(g.opp+" team foul · "+teamFouls(g, "opp")+" this "+winLabel(g, gRules(g).fPer), e && e.id); break; }
+    case "oppFoul": { const g = S.games[c.id]; if (!g || !canEdit()) break; const e = addEv(c.id, "pf", null, {side:"opp"}); render(); toast(g.opp+" team foul ✓"+foulNote(g, e), e && e.id); break; }
     case "finishGame": { const g = S.games[d.id]; if (!g || !canEdit()) break; closeModal(); settleClock(g); g.clockOn = false; g.clockAt = 0; g.status = "final"; persist("games", d.id); sel=null; prompt=null; go("box", {id:d.id}, true); toast("Final: "+scoreOf(g).us+"-"+scoreOf(g).them); break; }
     case "goOT": { const g = S.games[d.id]; if (!g || !canEdit()) break; closeModal(); stopClock(g); g.period = (g.period||1) + 1; g.rem = perLen(g, g.period); persist("games", d.id); render(); toast(perLabel(g, g.period)+" ready ("+mmss(g.rem)+") — tap START"); break; }
     case "endGame": confirmBox("End game?", "Final score will be saved. You can reopen it later to fix stats.", "End Game", () => {
